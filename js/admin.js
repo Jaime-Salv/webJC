@@ -153,6 +153,7 @@ function mostrarVistaAdmin(nombreVista, actualizarHash = true) {
     }
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.dispatchEvent(new CustomEvent('jc:admin-view',{detail:nombreVista}));
 }
 
 async function actualizarResumenAdmin() {
