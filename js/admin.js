@@ -1205,10 +1205,10 @@ async function cargarUsuariosAdmin() {
 
     contenedor.innerHTML = `<p style="color:#999;">Cargando usuarios...</p>`;
 
-    const { data, error } = await clienteSupabase
-        .from('perfiles')
-        .select('id, username, nombre_completo, email, rol, es_musico, created_at')
-        .order('created_at', { ascending: false });
+    let data, error;
+    try {
+        data = await JCBanda.query('perfiles', q => q.select('id, username, nombre_completo, email, rol, es_musico, created_at').order('created_at', { ascending: false }));
+    } catch (err) { error = err; }
 
     if (error) {
         console.error('Error cargando usuarios:', error);
