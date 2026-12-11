@@ -50,6 +50,14 @@
    html+=`<button type="button" data-agenda-day="${key}" aria-pressed="${key===chosen}" aria-label="${key}: ${es.length} eventos"><b>${d}</b><small>${es.length?es.map(e=>E(e.titulo)).join('<br>'):''}</small></button>`;
   }
   $('agenda-days').innerHTML=html;
+  paintDay(chosen);
+ }
+ function paintDay(date){
+  const host=$('jc-agenda-day');if(!host||!date)return;
+  const selected=events.filter(e=>B.dia(e.inicio)===date).sort((a,b)=>Date.parse(a.inicio)-Date.parse(b.inicio));
+  const types={ensayo:'Ensayo',actuacion:'Actuación',extraordinario:'Evento interno'};
+  const dateLabel=new Intl.DateTimeFormat('es-ES',{dateStyle:'long',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));
+  host.innerHTML='<h3>'+E(dateLabel)+'</h3>'+ (selected.length?selected.map(e=>'<article class="jc-day-event"><div><span class="jc-day-type">'+E(types[e.tipo]||e.tipo)+(e.estado==='cancelado'?' · Cancelado':'')+'</span><h4>'+E(e.titulo)+'</h4><p class="muted">'+E(B.fecha(e.inicio))+' · '+E(e.lugar||'')+'</p></div><div class="row"><button type="button" data-jc-day-event="'+E(e.id)+'">Gestionar evento</button><button type="button" data-jc-day-qr="'+E(e.id)+'" '+(e.estado==='cancelado'||Date.parse(e.fin)+(e.tipo==='ensayo'?1800000:0)<=Date.now()?'disabled':'')+'>QR</button></div></article>').join(''):'<p class="muted">No hay actividades previstas para este día.</p>')+'<button type="button" id="jc-day-new-rehearsal" class="primary">Crear ensayo en este día</button>';
  }
  function photoPreview(url){const img=$('agenda-photo-preview');img.hidden=!url;if(url)img.src=url;else img.removeAttribute('src');}
  function resetPhoto(){if(previewURL)URL.revokeObjectURL(previewURL);previewURL=null;uploadedFile=null;}
@@ -78,6 +86,7 @@
   formularioEnsayo.elements.plantilla.addEventListener('change',actualizarHorarioEnsayo);
   actualizarHorarioEnsayo();
   $('agenda-days').onclick=e=>{const b=e.target.closest('[data-agenda-day]');if(b){$('agenda-rehearsal').elements.fecha.value=b.dataset.agendaDay;paint();}};
+  $('jc-agenda-day')?.addEventListener('click',e=>{const btn=e.target.closest('button');if(!btn)return;if(btn.id==='jc-day-new-rehearsal'){$('agenda-rehearsal').scrollIntoView({block:'start'});$('agenda-rehearsal').elements.hora_inicio.focus({preventScroll:true});return;}const id=btn.dataset.jcDayQr||btn.dataset.jcDayEvent;if(id){document.dispatchEvent(new CustomEvent(btn.dataset.jcDayQr?'banda:qr-evento':'banda:select',{detail:id}));}});
   $('agenda-prev').onclick=()=>{month--;if(month<0){month=11;year--;}paint();};$('agenda-next').onclick=()=>{month++;if(month>11){month=0;year++;}paint();};
   $('agenda-rehearsal').elements.fecha.onchange=e=>{if(!e.target.value)return;year=+e.target.value.slice(0,4);month=+e.target.value.slice(5,7)-1;paint();};
   formularioEnsayo.onsubmit=e=>{e.preventDefault();run(async()=>{const b=e.submitter;b.disabled=true;try{const datos=Object.fromEntries(new FormData(e.target));if(!datos.hora_inicio||!datos.hora_fin||datos.hora_inicio===datos.hora_fin)throw Error('Indica dos horas diferentes para el ensayo.');await B.rpc('ensayo',datos);document.dispatchEvent(new Event('agenda:refresh'));B.notice('Ensayo colocado con el horario indicado. No se pedirá confirmación previa.');}finally{b.disabled=false;}});};

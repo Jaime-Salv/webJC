@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="../css/admin-banda-layout.css?v=1">
 <link rel="stylesheet" href="../css/admin-audit-2.css?v=20261124">
 <link rel="stylesheet" href="../css/admin-refresh.css?v=2">
-    <link rel="stylesheet" href="../css/admin-gestion-v2.css?v=gestion2-4">
+    <link rel="stylesheet" href="../css/admin-gestion-v2.css?v=gestion2-5">
 </head>
 
 <body>
@@ -294,6 +294,7 @@
 <section class="panel"><h2>Informes de asistencia</h2><p class="muted">Exportaciones separadas: ensayos, actuaciones y eventos extraordinarios. Nunca se mezclan en un mismo informe.</p><form id="bp-report-form"><label>Tipo de actividad<select id="bp-report-kind"><option value="ensayo">Ensayos</option><option value="actuacion">Actuaciones</option><option value="extraordinario">Extraordinarios</option></select></label><div class="grid"><label>Desde<input type="date" name="desde" required></label><label>Hasta<input type="date" name="hasta" required></label></div><div class="row"><button type="button" id="bp-report-month">Este mes</button><button type="button" id="bp-report-season">Temporada sep.–ago.</button><button type="submit">Ver informe</button><button type="button" id="bp-report-csv">Exportar CSV</button><button type="button" id="bp-report-pdf">Exportar PDF</button></div></form><p class="muted">Solo citas finalizadas. El porcentaje indica presencias registradas sobre convocatorias. Los casos sin fichaje se muestran aparte y requieren revisión.</p><div id="bp-report"></div></section>
 <section class="panel" id="ba-agenda"><div class="row between"><div><h2>Calendario de la banda</h2><p class="muted">Elige un día y coloca un ensayo. Las actuaciones se publican desde su ficha.</p></div><div class="row"><button type="button" id="agenda-prev" aria-label="Mes anterior">←</button><strong id="agenda-month"></strong><button type="button" id="agenda-next" aria-label="Mes siguiente">→</button></div></div>
 <div id="agenda-days" class="agenda-days" aria-label="Calendario de administración"></div>
+<div id="jc-agenda-day" class="jc-agenda-day" aria-live="polite"></div>
 <form id="agenda-rehearsal"><div class="grid"><label>Día seleccionado<input type="date" name="fecha" required></label><label>Horario habitual<select name="plantilla"><option value="tarde">20:30–22:00</option><option value="manana">12:00–14:00</option></select></label></div><div class="grid"><label>Hora de inicio<input type="time" name="hora_inicio" value="20:30" required></label><label>Hora de fin<input type="time" name="hora_fin" value="22:00" required></label></div><p class="muted">Puedes modificar ambas horas para este ensayo. Seleccionar un horario habitual solo rellena los campos; no impide cambiarlos.</p><div class="row"><span class="muted">Local de la banda · Sin confirmación previa</span><button type="submit" class="primary">Colocar ensayo</button></div></form>
 </section>
 <section class="panel"><h2>Programar una actuación</h2><p class="muted">Al publicarla se mostrará en «Próximas actuaciones» y se convocará a los músicos para que confirmen. Las horas son de España peninsular; un fin anterior al inicio corresponde al día siguiente.</p><div class="row"><button type="button" data-admin-go="conciertos">Crear o editar concierto</button><button type="button" id="agenda-new-procession">Programar procesión</button></div>
@@ -696,15 +697,15 @@
 <script src="../js/vendor/qrcode-generator.js"></script>
 <script src="../js/admin-attendance-data.js?v=1"></script>
     <script src="../js/banda-portal.js?v=gestion2-4"></script>
-<script src="../js/admin-banda.js?v=gestion2-4"></script>
-<script src="../js/admin-agenda.js?v=gestion2-1"></script>
+<script src="../js/admin-banda.js?v=gestion2-5"></script>
+<script src="../js/admin-agenda.js?v=gestion2-5"></script>
 <script src="../js/admin-fechas.js?v=2"></script>
-<script src="../js/admin.js?v=gestion2-4"></script>
+<script src="../js/admin.js?v=gestion2-5"></script>
 <script src="../js/admin-banda-layout.js?v=gestion2-1"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<!-- Excel se carga bajo demanda al exportar desde Estadísticas. -->
 <link rel="stylesheet" href="../css/admin-asistencia-analytics.css?v=2">
-<script src="../js/admin-asistencia-analytics.js?v=gestion2-3"></script>
-    <script src="../js/admin-gestion-v2.js?v=gestion2-4"></script>
+<script src="../js/admin-asistencia-analytics.js?v=gestion2-5"></script>
+    <script src="../js/admin-gestion-v2.js?v=gestion2-5"></script>
     <script src="../js/pwa.js?v=4"></script>
 
     <script>

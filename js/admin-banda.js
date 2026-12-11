@@ -15,10 +15,17 @@
  const name=id=>member(id)?.nombre||profiles.find(x=>x.id===id)?.nombre_completo||profiles.find(x=>x.id===id)?.username||'Sin nombre';
  const instrument=id=>member(id)?.instrumento||'Sin instrumento';
  async function run(fn){try{await fn();}catch(e){B.notice(e.message,true);}}
- async function load() {
+ let lastLoad=0,loadPending=null;
+ async function load(){
+  // Serializa las recargas para no mezclar respuestas de una edición y un sondeo.
+  const previous=loadPending;
+  const task=(async()=>{if(previous)await previous.catch(()=>{});await loadData();lastLoad=Date.now();})();
+  loadPending=task;try{return await task;}finally{if(loadPending===task)loadPending=null;}
+ }
+ async function ensureLoaded(){if(loadPending)await loadPending;else if(Date.now()-lastLoad>15000)await load();}
+ async function loadData() {
   [events,members,profiles,extras]=await Promise.all([B.query('banda_eventos',q=>q.order('inicio')),B.query('banda_fichas'),B.query('perfiles',q=>q.order('username')),B.query('banda_detalles')]);
-  const finales=await B.query('maestro_procesiones',q=>q.eq('estado','Finalizada').order('fecha',{ascending:false}));
-  const conciertosArchivados=await B.query('conciertos',q=>q.eq('archivado',true));
+  const [finales,conciertosArchivados]=await Promise.all([B.query('maestro_procesiones',q=>q.eq('estado','Finalizada').order('fecha',{ascending:false})),B.query('conciertos',q=>q.eq('archivado',true))]);
    events.forEach(e=>{e.finalizado=conciertosArchivados.some(c=>e.concierto_id&&String(c.id_concierto)===String(e.concierto_id))||finales.some(p=>(e.procesion_id&&String(p.id_procesion)===String(e.procesion_id))||(e.concierto_id&&String(p.concierto_id)===String(e.concierto_id)));e.extra=extras.find(d=>d.evento_id===e.id)||{};e.convocatoria=e.extra.convocatoria||e.inicio;});
   let manualError=false;try{manualMembers=await pinRpc('listar');renderManualMembers();}catch(err){manualError=true;console.warn('Fichas manuales:',err);}renderDirectory(manualError);paintEvents();document.dispatchEvent(new CustomEvent('jc:dashboard',{detail:{events:events.map(({id,titulo,tipo,inicio,fin,estado,finalizado,lugar,convocatoria})=>({id,titulo,tipo,inicio,fin,estado,finalizado,lugar,convocatoria})),registered:profiles.filter(p=>p.es_musico===true||p.rol==='musico').length,manual:manualError?null:manualMembers.filter(m=>m.activo).length}}));const stats=document.getElementById('jc-admin-quick-stats');if(stats){const upcoming=events.filter(e=>e.estado!=='cancelado'&&Date.parse(e.fin)>Date.now());stats.innerHTML=[['Próximas actividades',upcoming.length],['Ensayos',upcoming.filter(e=>e.tipo==='ensayo').length],['Otras convocatorias',upcoming.filter(e=>e.tipo!=='ensayo').length]].map(([label,n])=>`<div class="jc-admin-stat"><strong>${n}</strong><span>${label}</span></div>`).join('');}if(selected)await details(selected);
  }
@@ -26,10 +33,13 @@
   const list=events.filter(e=>$('ba-kind').value==='all'||e.tipo===$('ba-kind').value).filter(e=>$('ba-filter').value==='all'||Date.parse(e.fin)+(e.tipo==='ensayo'?1800000:0)>=Date.now()&&!e.finalizado);
   $('ba-events').innerHTML=list.map(e=>`<article class="event ${e.id===selected?'selected':''}" style="margin-bottom:12px"><span class="badge">${e.tipo==='ensayo'?'Ensayo':e.tipo==='extraordinario'?'Extraordinario · Privado':'Actuación'}</span>${e.finalizado?' <span class="badge">Finalizada</span>':''}${e.estado==='cancelado'?' <span class="badge warn">Cancelado</span>':''}<h3>${E(e.titulo)}</h3><p class="muted">${B.fecha(e.inicio)}<br>${E(e.lugar)}</p><div class="row"><button data-select="${e.id}" type="button">Respuestas y asistencia</button><button type="button" class="primary" data-qr="${e.id}" ${e.estado==='cancelado'||e.finalizado||Date.parse(e.fin)+(e.tipo==='ensayo'?1800000:0)<=Date.now()?'disabled':''}>QR de fichaje</button></div></article>`).join('')||'<p class="muted">No hay convocatorias. Crea la primera.</p>';
  }
+ let detailGeneration=0;
  async function details(id) {
-  selected=id;const ev=events.find(e=>e.id===id);if(!ev)return;
-  const detailData=await Promise.all([B.query('banda_convocados',q=>q.eq('evento_id',id)),B.query('banda_respuestas',q=>q.eq('evento_id',id)),B.query('banda_asistencias',q=>q.eq('evento_id',id))]);
-  if(selected!==id)return;const manualData=await pinRpc('asistencias',{evento_id:id});if(selected!==id)return;[roster,responses,attendance]=detailData;manualAttendance=manualData; $('ba-detail').dataset.eventId=id;
+  const generation=++detailGeneration;
+  const ev=events.find(e=>e.id===id);if(!ev)throw Error('No se encuentra la convocatoria. Actualiza la agenda.');
+  selected=id;const previousHost=$('ba-detail'),expanded=previousHost.dataset.eventId===id?[...previousHost.querySelectorAll('details')].map(d=>d.open):[];
+  const [detailData,manualData]=await Promise.all([Promise.all([B.query('banda_convocados',q=>q.eq('evento_id',id)),B.query('banda_respuestas',q=>q.eq('evento_id',id)),B.query('banda_asistencias',q=>q.eq('evento_id',id))]),pinRpc('asistencias',{evento_id:id})]);
+  if(selected!==id||generation!==detailGeneration)return;[roster,responses,attendance]=detailData;manualAttendance=manualData; $('ba-detail').dataset.eventId=id;
   const grouped=new Map();
   roster.forEach(c=>{const label=instrument(c.usuario_id).trim().replace(/\s+/g,' ')||'Sin instrumento',key=label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
    if(!grouped.has(key))grouped.set(key,{label,total:0,voy:[],no:[],pending:[]});
@@ -48,11 +58,15 @@
     return `<tr><td>${E(m.nombre)}<br><small>${E(m.instrumento)} · Sin cuenta</small></td><td><span class="badge ${a?.estado==='presente'?'good':''}">${E(a?B.asistencia(a):'Sin fichaje')}</span>${a?'<br><small>'+B.fecha(a.registrado_en)+' · '+E(a.metodo)+'</small>':''}</td><td><button type="button" data-pin-review="${m.id}">Revisar</button></td></tr>`;
    }).join('');
   $('ba-detail').insertAdjacentHTML('beforeend',`<details class="jc-detail-people"><summary>Músicos sin cuenta (${manualMembers.filter(m=>m.activo).length}) · Fichajes PIN</summary><p class="muted">El fichaje normal se realiza mediante QR y PIN. Las correcciones son revisiones administrativas.</p><div class="table-scroll"><table><thead><tr><th>Músico</th><th>Asistencia</th><th>Revisión</th></tr></thead><tbody>${manualRows}</tbody></table></div></details>`);
+  $('ba-detail').querySelectorAll('details').forEach((d,i)=>{if(expanded[i])d.open=true;});
   paintEvents();
   ev.memberNames=Object.fromEntries(roster.map(c=>[c.usuario_id,name(c.usuario_id)]));document.dispatchEvent(new CustomEvent('banda:detalle',{detail:ev}));
-  const audit=await B.query('banda_auditoria',q=>q.eq('evento_id',id).order('creado_en',{ascending:false}).limit(100));
-  if(selected!==id)return;
-  $('ba-audit').innerHTML=audit.map(a=>`<p class="muted">${B.fecha(a.creado_en)} · ${E(name(a.actor_id))} · ${E(a.accion)}${a.usuario_id?' · '+E(name(a.usuario_id)):''}${a.detalle?.motivo?' · '+E(a.detalle.motivo):''}</p>`).join('')||'Sin cambios.';
+  const auditHost=$('ba-audit'),auditPanel=auditHost.closest('details');
+  const loadAudit=async()=>{if(!auditPanel.open||auditHost.dataset.loaded)return;auditHost.dataset.loaded='1';try{
+  const {data:audit,error}=await clienteSupabase.from('banda_auditoria').select('*').eq('evento_id',id).order('creado_en',{ascending:false}).limit(100);if(error)throw error;
+  if(selected!==id||generation!==detailGeneration||!auditHost.isConnected)return;
+  auditHost.innerHTML=(audit||[]).map(a=>`<p class="muted">${B.fecha(a.creado_en)} · ${E(name(a.actor_id))} · ${E(a.accion)}${a.usuario_id?' · '+E(name(a.usuario_id)):''}${a.detalle?.motivo?' · '+E(a.detalle.motivo):''}</p>`).join('')||'Sin cambios.';}catch(err){delete auditHost.dataset.loaded;auditHost.textContent='No se ha podido cargar el historial. Cierra y vuelve a abrir para reintentar.';}};
+  auditPanel.addEventListener('toggle',loadAudit);if(auditPanel.open)loadAudit();
  }
  function edit(ev) {
   const panel=$('ba-editor');const destination=document.querySelector('[data-operation-panel="'+(ev?'control':'agenda')+'"]');if(destination)destination.appendChild(panel);window.JCBandaNavigate?.open(ev?'control':'agenda');
@@ -166,8 +180,8 @@
   $('ba-create-extra').onclick=()=>edit(null);
   $('ba-refresh').onclick=()=>run(load);$('ba-filter').onchange=paintEvents;$('ba-kind').onchange=paintEvents;
   $('ba-events').onclick=e=>{const b=e.target.closest('[data-select],[data-qr]');if(!b)return;run(async()=>{b.disabled=true;try{const id=b.dataset.qr||b.dataset.select;await details(id);if(b.dataset.qr)await openQr(id);else $('ba-detail').scrollIntoView({behavior:'smooth',block:'start'});}finally{if(b.isConnected)b.disabled=false;}});};
-  document.addEventListener('banda:select',e=>run(async()=>{await load();await details(e.detail);$('ba-detail').scrollIntoView({behavior:'smooth'});}));
-  document.addEventListener('banda:qr-evento',e=>run(async()=>{await load();await details(e.detail);await openQr(e.detail);}));
+  document.addEventListener('banda:select',e=>run(async()=>{await ensureLoaded();await details(e.detail);$('ba-detail').scrollIntoView({behavior:'smooth',block:'start'});}));
+  document.addEventListener('banda:qr-evento',e=>run(async()=>{await ensureLoaded();await details(e.detail);await openQr(e.detail);}));
   document.addEventListener('banda:qr-publicacion',e=>run(async()=>{document.querySelector('[data-admin-target="banda"]').click();await load();const ev=events.find(x=>e.detail.concierto_id?String(x.concierto_id)===String(e.detail.concierto_id):String(x.procesion_id)===String(e.detail.procesion_id));if(!ev)throw Error('Publica primero la actuación con fecha, inicio, fin y lugar para generar su convocatoria y QR de asistencia.');await details(ev.id);await openQr(ev.id);}));
   $('ba-form').onsubmit=e=>{e.preventDefault();run(async()=>{const b=e.submitter;b.disabled=true;try{const data=Object.fromEntries(new FormData(e.target));data.tipo=events.find(ev=>ev.id===data.id)?.tipo||'extraordinario';for(const k of ['inicio','fin','limite_respuesta'])data[k]=B.madridISO(data[k]);const r=await B.rpc('evento',data);selected=r.id;$('ba-editor').hidden=true;if(data.tipo==='extraordinario'){$('ba-kind').value='extraordinario';$('ba-filter').value='upcoming';}await load();document.dispatchEvent(new Event('agenda:refresh'));B.notice('Convocatoria guardada.');}finally{b.disabled=false;}});};
   $('ba-detail').onclick=e=>run(async()=>{const b=e.target.closest('button');if(!b)return;
@@ -208,7 +222,7 @@
   $('tabla-usuarios-admin').addEventListener('click',e=>{const b=e.target.closest('[data-member-edit]');if(b)run(()=>memberEdit(b.dataset.memberEdit));});
   document.addEventListener('agenda:refresh',()=>run(load));
   await load();
-  const autoRefresh=()=>{if(document.hidden||!document.querySelector('[data-admin-view="banda"].activa')||document.querySelector('[data-operation-panel="control"]')?.hidden||!$('ba-editor').hidden||document.querySelector('dialog[open]')||document.activeElement?.matches('input,textarea,select'))return;run(load);};
-  setInterval(autoRefresh,30000);document.addEventListener('visibilitychange',autoRefresh);document.addEventListener('jc:operation',e=>{if(e.detail==='control')autoRefresh();});
+  const autoRefresh=()=>{if(loadPending||document.hidden||!document.querySelector('[data-admin-view="banda"].activa')||document.querySelector('[data-operation-panel="control"]')?.hidden||!$('ba-editor').hidden||document.querySelector('dialog[open]')||document.activeElement?.matches('input,textarea,select'))return;run(load);};
+  setInterval(autoRefresh,30000);document.addEventListener('visibilitychange',autoRefresh);document.addEventListener('jc:operation',e=>{if(e.detail==='control'&&Date.now()-lastLoad>30000)autoRefresh();});
  }));
 })();

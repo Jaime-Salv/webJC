@@ -161,6 +161,7 @@
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&more){setMore(false);$('jc-more-toggle').focus();}});
   document.addEventListener('jc:operation',e=>{if(!routing&&root.classList.contains('activa'))sync(routeByOp(e.detail),e.detail);});
+  for(const name of ['banda:select','banda:qr-evento'])document.addEventListener(name,()=>{if(!root.classList.contains('activa'))go('asistencia');});
   document.addEventListener('jc:admin-view',e=>{if(routing)return;const v=e.detail;if(v==='banda'){const op=root.querySelector('.jc-operations-tabs [aria-pressed="true"]')?.dataset.section||'agenda';sync(routeByOp(op),op);}else if(v==='conciertos')sync('agenda');else if(v==='repertorios')sync('musical');else if(v==='temporadas')sync('configuracion');else sync(routes.find(r=>r.view===v)?.id||'inicio');});
   mountPermissionFilters();mountAttendanceFilters();
   document.body.classList.add('jc-gestion-v2');ready=true;

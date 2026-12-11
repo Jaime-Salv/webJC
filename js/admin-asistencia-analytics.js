@@ -3,7 +3,7 @@
  'use strict';
  const B=window.JCBanda, esc=B.escape, $=id=>document.getElementById(id);
  const tipos={ensayo:'Ensayo',actuacion:'Actuación',extraordinario:'Extraordinario'};
- let busy=false,queued=false,forceNext=false;
+ let busy=false,queued=false,forceNext=false,pendingInspect=null;
  const day=v=>B.dia(v);
  const today=()=>day(new Date());
  const addDay=s=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10);};
@@ -49,6 +49,18 @@
    '<div class="jc-att-kpi"><span class="jc-att-kpi-title">Presencias registradas</span><strong>'+records.reduce((n,r)=>n+r.yes,0)+'</strong><small>En '+records.length+' actividades finalizadas</small></div></div></section>'+
    '<div class="jc-att-history-list">'+cards+'</div></div>';
  }
+ let excelPromise=null;
+ function loadExcel(){
+  if(window.XLSX)return Promise.resolve();
+  if(excelPromise)return excelPromise;
+  excelPromise=new Promise((resolve,reject)=>{
+   const script=document.createElement('script');script.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+   script.onload=()=>window.XLSX?resolve():reject(Error('El módulo Excel no está disponible.'));
+   script.onerror=()=>{script.remove();reject(Error('No se ha podido cargar Excel. Vuelve a intentarlo.'));};
+   document.head.append(script);
+  }).catch(err=>{excelPromise=null;throw err;});
+  return excelPromise;
+ }
  function matrix(records){
   const persons=new Map();records.forEach(r=>r.rows.forEach(p=>persons.set(p.id,p)));
   const members=[...persons.values()].sort((a,b)=>compare(a.instrumento,b.instrumento)||compare(a.nombre,b.nombre));
@@ -63,8 +75,9 @@
   target.innerHTML=records.length?'<div class="row"><button id="jc-att-excel" type="button">Exportar Excel (.xlsx)</button><button id="jc-att-pdf" type="button">Exportar PDF</button></div><p class="muted">Los encabezados muestran el nombre y fecha de cada evento. 1 = presencia registrada; 0 = sin presencia registrada; — = no convocado. Un 0 sin fichaje no equivale a ausencia confirmada.</p><div class="table-scroll" style="max-height:65vh"><table class="bp-report-table"><thead><tr><th>Instrumento</th><th>Músico</th>'+headers+'<th>Presentes / convocados</th><th>%</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="muted">No hay eventos para crear la matriz.</p>';
   const data=()=>[ ['Instrumento','Músico',...records.map(r=>day(r.event.inicio)+' · '+r.event.titulo),'Presencias','Convocatorias','Porcentaje (%)'], ...members.map(p=>{let present=0,active=0;const values=records.map(r=>{const x=cells.get(String(r.event.id)).get(p.id);if(!x)return '';active++;present+=x.valor;return x.valor;});return [p.instrumento,p.nombre,...values,present,active,pct(present,active)??''];}) ];
   const file='jc-matriz-asistencia-'+scope().desde+'-'+scope().hasta;
-  const excel=$('jc-att-excel');if(excel)excel.onclick=()=>{
-   if(!window.XLSX){B.notice('No se ha cargado el módulo Excel. Recarga la página.',true);return;}
+  const excel=$('jc-att-excel');if(excel)excel.onclick=async()=>{
+   excel.disabled=true;try{await loadExcel();}catch(e){B.notice(e.message,true);return;}finally{excel.disabled=false;}
+   if(!excel.isConnected)return;
    const book=XLSX.utils.book_new(), sheet=XLSX.utils.aoa_to_sheet(data());
    sheet['!cols']=[{wch:23},{wch:32},...records.map(()=>({wch:32})),{wch:12},{wch:16},{wch:17}];
    sheet['!freeze']={xSplit:2,ySplit:1};
@@ -138,6 +151,7 @@
    const loaded=await snapshot(desde,hasta,{force});
    if(scope().desde!==desde||scope().hasta!==hasta||scope().tipo!==tipo){queued=true;return;}
    const rows=filter(loaded,tipo);history(rows);statistics(rows,loaded.records);
+   if(pendingInspect){const detail=document.getElementById('jc-history-'+pendingInspect);pendingInspect=null;if(detail){detail.open=true;detail.scrollIntoView({behavior:'smooth',block:'start'});}}
   }catch(e){$('jc-att-history').textContent='No se ha podido cargar el historial: '+e.message;$('jc-att-stats').textContent='No se han podido cargar las estadísticas: '+e.message;}
   finally{busy=false;if(queued){const next=forceNext;queued=false;forceNext=false;update(next);}}
  }
@@ -153,7 +167,7 @@
   $('jc-att-month').onclick=()=>{$('jc-att-from').value=now.slice(0,7)+'-01';$('jc-att-to').value=now;update();};
   $('jc-att-season').onclick=()=>{$('jc-att-from').value=String(+now.slice(0,4)-(Number(now.slice(5,7))<9?1:0))+'-09-01';$('jc-att-to').value=now;update();};
   $('jc-att-kind').onchange=()=>update();
-  stats.addEventListener('click',e=>{const inspect=e.target.closest('[data-att-inspect]');if(inspect){window.JCBandaNavigate?.open('historial');const detail=document.getElementById('jc-history-'+inspect.dataset.attInspect);if(detail){detail.open=true;detail.scrollIntoView({behavior:'smooth',block:'start'});}return;}const btn=e.target.closest('[data-att-open]');if(btn){window.JCBandaNavigate?.open('control');document.dispatchEvent(new CustomEvent('banda:select',{detail:btn.dataset.attOpen}));}});
+  stats.addEventListener('click',e=>{const inspect=e.target.closest('[data-att-inspect]');if(inspect){pendingInspect=inspect.dataset.attInspect;window.JCBandaNavigate?.open('historial');return;}const btn=e.target.closest('[data-att-open]');if(btn){window.JCBandaNavigate?.open('control');document.dispatchEvent(new CustomEvent('banda:select',{detail:btn.dataset.attOpen}));}});
   hist.addEventListener('click',e=>{const button=e.target.closest('[data-att-open]');if(button){window.JCBandaNavigate?.open('control');document.dispatchEvent(new CustomEvent('banda:select',{detail:button.dataset.attOpen}));}});
   const nav=base.querySelector('.jc-operations-tabs');
   document.addEventListener('jc:operation',e=>{if(['historial','estadisticas'].includes(e.detail)&&base.classList.contains('activa'))update();});

@@ -66,3 +66,12 @@
  .jc-gestion-v2 .admin-content .jc-v2-actions button{flex:1 1 auto;white-space:normal}
  .jc-gestion-v2 .admin-content .table-scroll{max-width:100%}
 }
+
+.jc-gestion-v2 .jc-agenda-day{border-top:1px solid var(--jc-edge);padding:16px 0;margin-top:12px}
+.jc-agenda-day h3{margin:0 0 12px;color:var(--jc-text);font-size:16px}
+.jc-day-event{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--jc-edge)}
+.jc-day-event h4{margin:4px 0;font-size:15px;overflow-wrap:anywhere}
+.jc-day-event p{margin:4px 0}
+.jc-day-type{color:var(--jc-gold-soft);font-size:12px}
+#jc-day-new-rehearsal{margin-top:12px}
+@media(max-width:620px){.jc-day-event{flex-direction:column;align-items:stretch}.jc-day-event .row{flex-wrap:wrap}.jc-day-event .row button{flex:1 1 auto}}
