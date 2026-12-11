@@ -58,8 +58,8 @@
   const next=$('jc-next-event'),recent=$('jc-recent-event');if(!next||!recent)return;
   const list=data.events.filter(e=>e.estado!=='cancelado');
   const deadline=e=>Date.parse(e.fin)+(e.tipo==='ensayo'?1800000:0);
-  const upcoming=list.filter(e=>!e.finalizado&&deadline(e)>Date.now()).sort((a,b)=>Date.parse(a.inicio)-Date.parse(b.inicio));
-  const past=list.filter(e=>e.finalizado||deadline(e)<=Date.now()).sort((a,b)=>Date.parse(b.fin)-Date.parse(a.fin));
+  const upcoming=list.filter(e=>deadline(e)>Date.now()).sort((a,b)=>Date.parse(a.inicio)-Date.parse(b.inicio));
+  const past=list.filter(e=>deadline(e)<=Date.now()).sort((a,b)=>Date.parse(b.fin)-Date.parse(a.fin));
   $('jc-count-members').textContent=data.manual===null?data.registered+' registrados · PIN no disponible':String(data.registered+data.manual);
   $('jc-count-events').textContent=String(upcoming.length);
   const fill=(host,e,qr)=>{

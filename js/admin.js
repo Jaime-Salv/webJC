@@ -29,7 +29,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     prepararNavegacionAdmin();
     document.addEventListener('jc:admin-view',e=>{if(e.detail==='usuarios')cargarUsuariosAdmin();});
     if(document.querySelector('[data-admin-view="usuarios"].activa'))cargarUsuariosAdmin();
-    await Promise.all([cargarCatalogoEnMemoria(),cargarConciertosAdmin(),comprobarEstadoSistema()]);
+    await Promise.all([cargarCatalogoEnMemoria(),cargarConciertosAdmin()]);
+    await comprobarEstadoSistema();
     await actualizarResumenAdmin();
 
     const inputIdMarcha = document.getElementById('inp-id-marcha');

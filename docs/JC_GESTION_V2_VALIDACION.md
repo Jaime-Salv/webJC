@@ -19,3 +19,10 @@
 - Directo: añadir, corregir, quitar y sincronizar sin conexión, finalizar y conservar histórico.
 - Verificar roles, acceso anónimo, datos existentes, tiempos de carga y regresión móvil.
 - No fusionar PR hasta que se validen las funciones críticas.
+
+## Continuación del 11 de diciembre
+- Agenda: lista de actividades del día y accesos directos a ficha y QR.
+- Archivo de una publicación y ventana de asistencia permanecen independientes.
+- Historial de cambios (100 últimos registros), Excel y tabla de permisos se consultan bajo demanda; se mantiene la carga inicial de catálogo/conciertos para compatibilidad con el directo.
+- Recargas de asistencia serializadas, respuestas de detalle protegidas contra resultados fuera de orden y conservación de desplegables abiertos.
+- Pruebas estáticas de los contratos de navegación, carga diferida y ventana de fichaje. Pendiente prueba en navegador con sesión o datos simulados y consolidación completa de CSS/JS.
