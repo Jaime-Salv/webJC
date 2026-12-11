@@ -74,6 +74,53 @@
   };
   fill(next,upcoming[0],true);fill(recent,past[0],false);
  }
+ function mountPermissionFilters(){
+  const host=$('tabla-usuarios-admin');if(!host||$('jc-permission-search'))return;
+  host.insertAdjacentHTML('beforebegin','<div class="jc-v2-filters"><label for="jc-permission-search">Buscar usuario o correo</label><input type="search" id="jc-permission-search" placeholder="Nombre o correo"><label for="jc-permission-role">Permisos</label><select id="jc-permission-role"><option value="all">Todos</option><option value="admin">Administradores</option><option value="musico">Músicos</option><option value="public">Público general</option></select><p class="muted" id="jc-permission-count" role="status"></p></div>');
+  const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  function filter(){
+   const q=normalize($('jc-permission-search').value.trim()),role=$('jc-permission-role').value;
+   const rows=[...host.querySelectorAll('tbody tr')];let count=0;
+   for(const row of rows){
+    const admin=!!row.querySelector('[data-permiso-admin]')?.checked,musico=!!row.querySelector('[data-permiso-musico]')?.checked;
+    const match=normalize([...row.cells].slice(0,2).map(c=>c.textContent).join(' ')).includes(q)&&(role==='all'||role==='admin'&&admin||role==='musico'&&musico||role==='public'&&!admin&&!musico);
+    row.hidden=!match;if(match)count++;
+   }
+   $('jc-permission-count').textContent=rows.length?count+' de '+rows.length+' usuarios':'';
+  }
+  $('jc-permission-search').addEventListener('input',filter);$('jc-permission-role').addEventListener('change',filter);
+  new MutationObserver(filter).observe(host,{childList:true});filter();
+ }
+ function mountAttendanceFilters(){
+  const host=$('ba-detail');if(!host)return;
+  let previous='',query='',status='all',access='all';
+  function mountFilters(){
+   const heading=host.querySelector('h2'),tables=[...host.querySelectorAll('.jc-detail-people table')];
+   if(!heading||!tables.length||$('jc-attendance-search'))return;
+   const event=host.dataset.eventId||heading.textContent;
+   if(event!==previous){previous=event;query='';status='all';access='all';}
+   const target=tables[0].closest('details');if(!target)return;
+   target.insertAdjacentHTML('beforebegin','<section class="jc-v2-card jc-attendance-filters"><h3>Revisar asistencia</h3><div class="jc-v2-filters"><label for="jc-attendance-search">Nombre o instrumento</label><input id="jc-attendance-search" type="search" placeholder="Buscar músico"><label for="jc-attendance-state">Estado</label><select id="jc-attendance-state"><option value="all">Todos</option><option value="presente">Presentes</option><option value="pending">Sin fichaje</option><option value="other">Otras incidencias o estados</option></select><label for="jc-attendance-access">Tipo de acceso</label><select id="jc-attendance-access"><option value="all">Todos</option><option value="registered">Con cuenta</option><option value="manual">Sin cuenta (PIN)</option></select><p id="jc-attendance-count" class="muted" role="status"></p></div></section>');
+   $('jc-attendance-search').value=query;$('jc-attendance-state').value=status;$('jc-attendance-access').value=access;
+   const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+   function filter(){
+    query=$('jc-attendance-search').value;status=$('jc-attendance-state').value;access=$('jc-attendance-access').value;
+    let visible=0,total=0;
+    for(const table of tables){
+     for(const row of table.querySelectorAll('tbody tr')){
+      const manual=!!row.querySelector('[data-pin-review]'),state=norm(row.querySelector('.badge')?.textContent.trim());
+      const category=state==='presente'?'presente':state==='sin fichaje'?'pending':'other';
+      const match=norm(row.cells[0]?.textContent).includes(norm(query.trim()))&&(status==='all'||status===category)&&(access==='all'||access===(manual?'manual':'registered'));
+      row.hidden=!match;total++;if(match)visible++;
+      if(match&&(query||status!=='all'||access!=='all'))table.closest('details').open=true;
+     }
+    }
+    $('jc-attendance-count').textContent=visible+' de '+total+' fichas';
+   }
+   $('jc-attendance-search').oninput=filter;$('jc-attendance-state').onchange=filter;$('jc-attendance-access').onchange=filter;filter();
+  }
+  new MutationObserver(mountFilters).observe(host,{childList:true});mountFilters();
+ }
  function mount(){
   if(ready)return;
   const oldNav=document.querySelector('.admin-nav'),root=document.querySelector('[data-admin-view="banda"]'),home=document.querySelector('[data-admin-view="resumen"]');
@@ -108,6 +155,7 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&more){setMore(false);$('jc-more-toggle').focus();}});
   document.addEventListener('jc:operation',e=>{if(!routing&&root.classList.contains('activa'))sync(routeByOp(e.detail),e.detail);});
   document.addEventListener('jc:admin-view',e=>{if(routing)return;const v=e.detail;if(v==='banda'){const op=root.querySelector('.jc-operations-tabs [aria-pressed="true"]')?.dataset.section||'agenda';sync(routeByOp(op),op);}else if(v==='conciertos')sync('agenda');else sync(routes.find(r=>r.view===v)?.id||'inicio');});
+  mountPermissionFilters();mountAttendanceFilters();
   document.body.classList.add('jc-gestion-v2');ready=true;
   const [id,op]=initial.split('/');
   if(routeById(id))go(id,op==='historial'||op==='informes'?op:null);
