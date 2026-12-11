@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="../css/admin-banda-layout.css?v=1">
 <link rel="stylesheet" href="../css/admin-audit-2.css?v=20261124">
 <link rel="stylesheet" href="../css/admin-refresh.css?v=2">
-    <link rel="stylesheet" href="../css/admin-gestion-v2.css?v=gestion2-5">
+    <link rel="stylesheet" href="../css/admin-gestion-v2.css?v=gestion2-7">
 </head>
 
 <body>
@@ -310,7 +310,7 @@
 <p class="muted">Se convocan las cuentas con permiso Músico, incluidas las que también son administradoras. Si das de alta músicos después, usa «Añadir nuevos músicos» en el evento.</p>
 <div class="row"><button class="primary" type="submit">Guardar convocatoria</button><button id="ba-editor-close" type="button">Cerrar edición</button></div>
 </form></section>
-<div class="grid"><section class="panel"><h2>Convocatorias</h2><label>Ver<select id="ba-kind" aria-label="Tipo de convocatoria"><option value="actuacion">Actuaciones</option><option value="ensayo">Ensayos</option><option value="extraordinario">Extraordinarios</option><option value="all">Todo</option></select><select id="ba-filter"><option value="upcoming">Próximas</option><option value="all">Todas e histórico</option></select></label><section class="panel" id="ba-manual-management" style="margin:18px 0">
+<div class="grid"><section class="panel"><h2>Convocatorias</h2><div class="jc-v2-filters"><label for="jc-event-search">Buscar actividad</label><input id="jc-event-search" type="search" placeholder="Título o lugar"><label for="ba-kind">Tipo de actividad</label><select id="ba-kind" aria-label="Tipo de convocatoria"><option value="all">Todas</option><option value="actuacion">Actuaciones</option><option value="ensayo">Ensayos</option><option value="extraordinario">Eventos internos</option></select><label for="ba-filter">Período</label><select id="ba-filter"><option value="upcoming">Próximas y en curso</option><option value="all">Todas e histórico</option></select></div><p id="jc-event-count" class="muted" role="status"></p><section class="panel" id="ba-manual-management" style="margin:18px 0">
  <div class="row between"><div><h2>Músicos sin cuenta · PIN</h2><p class="muted">Crea fichas sin registro, asigna PIN individuales y edítalos cuando sea necesario. Los fichajes se harán únicamente escaneando el QR.</p></div><button class="primary" type="button" id="ba-mm-create">Añadir músico sin cuenta</button></div>
  <div class="table-scroll"><table><thead><tr><th>Músico</th><th>Estado</th><th>PIN</th><th>Administración</th></tr></thead><tbody id="ba-manual-members"><tr><td colspan="4">Cargando…</td></tr></tbody></table></div>
  </section><div id="ba-events"></div></section><section class="panel" id="ba-detail"><h2>Respuestas y asistencias</h2><p class="muted">Selecciona una convocatoria para ver los músicos, el estado de sus respuestas y los fichajes.</p></section></div>
@@ -696,8 +696,8 @@
     <script src="../js/banda-common.js?v=20261124b"></script>
 <script src="../js/vendor/qrcode-generator.js"></script>
 <script src="../js/admin-attendance-data.js?v=1"></script>
-    <script src="../js/banda-portal.js?v=gestion2-4"></script>
-<script src="../js/admin-banda.js?v=gestion2-6"></script>
+    <script src="../js/banda-portal.js?v=gestion2-7"></script>
+<script src="../js/admin-banda.js?v=gestion2-7"></script>
 <script src="../js/admin-agenda.js?v=gestion2-5"></script>
 <script src="../js/admin-fechas.js?v=2"></script>
 <script src="../js/admin.js?v=gestion2-6"></script>
@@ -705,7 +705,7 @@
 <!-- Excel se carga bajo demanda al exportar desde Estadísticas. -->
 <link rel="stylesheet" href="../css/admin-asistencia-analytics.css?v=2">
 <script src="../js/admin-asistencia-analytics.js?v=gestion2-5"></script>
-    <script src="../js/admin-gestion-v2.js?v=gestion2-6"></script>
+    <script src="../js/admin-gestion-v2.js?v=gestion2-7"></script>
     <script src="../js/pwa.js?v=4"></script>
 
     <script>

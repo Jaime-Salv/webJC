@@ -26,3 +26,9 @@
 - Historial de cambios (100 últimos registros), Excel y tabla de permisos se consultan bajo demanda; se mantiene la carga inicial de catálogo/conciertos para compatibilidad con el directo.
 - Recargas de asistencia serializadas, respuestas de detalle protegidas contra resultados fuera de orden y conservación de desplegables abiertos.
 - Pruebas estáticas de los contratos de navegación, carga diferida y ventana de fichaje. Pendiente prueba en navegador con sesión o datos simulados y consolidación completa de CSS/JS.
+
+## Simplificación y regresión adicional
+- Asistencia: búsqueda por título/lugar, tipo por defecto Todas, paginación visual de 25 actividades y orden inverso para histórico.
+- Ficha: regreso a Agenda y edición de publicación/archivo/directo visibles; justificaciones agrupadas con contador de pendientes.
+- Hoy incluye PIN y avisa explícitamente si no se ha podido consultar el PIN.
+- Nueva prueba de navegador con backend simulado y fixture ampliado para PIN y filtros/rangos. Pendiente ejecución real en Chromium.

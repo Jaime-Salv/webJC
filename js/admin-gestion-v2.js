@@ -51,7 +51,7 @@
  }
  function eventAction(id,qr){
   go('asistencia');
-  $('ba-kind').value='all';$('ba-filter').value='all';$('ba-kind').dispatchEvent(new Event('change'));
+  $('ba-kind').value='all';$('ba-filter').value='all';if($('jc-event-search'))$('jc-event-search').value='';$('ba-kind').dispatchEvent(new Event('change'));
   document.dispatchEvent(new CustomEvent(qr?'banda:qr-evento':'banda:select',{detail:id}));
  }
  function dashboard(data){
@@ -133,6 +133,7 @@
   const legacy=document.createElement('details');legacy.className='jc-v2-card jc-legacy-summary';legacy.innerHTML='<summary>Estado de la plataforma y accesos adicionales</summary>';oldGrid.before(legacy);legacy.append(oldGrid,oldActions);
   const agenda=root.querySelector('[data-operation-panel="agenda"]');
   agenda.querySelector('.jc-operation-heading').insertAdjacentHTML('afterend','<section class="jc-v2-card"><h3>Nuevo evento</h3><div class="jc-v2-actions"><button type="button" class="jc-v2-primary" data-jc-new="ensayo">Ensayo</button><button type="button" data-jc-new="procesion">Procesión</button><button type="button" data-jc-new="concierto">Concierto</button><button type="button" data-jc-new="extraordinario">Evento interno</button></div><p class="muted">Cada tipo mantiene sus reglas de publicación, convocatoria y fichaje.</p></section>');
+  const common=root.querySelector('.row.between:has(#ba-refresh)');if(common){common.querySelector('button[onclick]')?.setAttribute('hidden','');common.classList.add('jc-common-actions');}
   const member=root.querySelector('[data-operation-panel="miembros"]');
   member.querySelector('.jc-operation-heading').insertAdjacentHTML('afterend','<section class="jc-v2-card"><h3>Directorio de músicos</h3><div class="jc-v2-filters"><label for="jc-member-search">Buscar por nombre o instrumento</label><input id="jc-member-search" type="search" placeholder="Ej. Trompeta"><label for="jc-member-filter">Acceso</label><select id="jc-member-filter"><option value="active">Activos</option><option value="all">Todos</option><option value="registered">Con cuenta</option><option value="manual">Sin cuenta</option></select></div><div id="jc-member-directory" aria-live="polite">Cargando fichas…</div></section>');
   const catalog=$('ficha-id-marcha');
@@ -166,6 +167,7 @@
   mountPermissionFilters();mountAttendanceFilters();
   document.body.classList.add('jc-gestion-v2');ready=true;
   const brand=document.querySelector('.header-center h2');if(brand)brand.textContent='JC Gestión 2.0';
+  if(location.hostname.startsWith('deploy-preview-')){const note=document.createElement('p');note.className='jc-preview-note';note.textContent='Versión de pruebas · Conectada a datos reales: evita cambios ficticios.';document.querySelector('.admin-content').prepend(note);}
   const [id,op]=initial.split('/');
   if(routeById(id))go(id,op==='historial'||op==='informes'?op:null);
   else if(initial==='banda')go('agenda');
