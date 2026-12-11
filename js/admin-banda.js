@@ -208,7 +208,7 @@
   $('tabla-usuarios-admin').addEventListener('click',e=>{const b=e.target.closest('[data-member-edit]');if(b)run(()=>memberEdit(b.dataset.memberEdit));});
   document.addEventListener('agenda:refresh',()=>run(load));
   await load();
-  const autoRefresh=()=>{if(document.hidden||!document.querySelector('[data-admin-view="banda"].activa')||!$('ba-editor').hidden||document.querySelector('dialog[open]')||document.activeElement?.matches('input,textarea,select'))return;run(load);};
-  setInterval(autoRefresh,30000);document.addEventListener('visibilitychange',autoRefresh);
+  const autoRefresh=()=>{if(document.hidden||!document.querySelector('[data-admin-view="banda"].activa')||document.querySelector('[data-operation-panel="control"]')?.hidden||!$('ba-editor').hidden||document.querySelector('dialog[open]')||document.activeElement?.matches('input,textarea,select'))return;run(load);};
+  setInterval(autoRefresh,30000);document.addEventListener('visibilitychange',autoRefresh);document.addEventListener('jc:operation',e=>{if(e.detail==='control')autoRefresh();});
  }));
 })();

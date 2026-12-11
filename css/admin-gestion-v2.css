@@ -50,3 +50,19 @@
  .jc-v2-filters select{max-width:100%}
 }
 @media(min-width:821px){#jc-more-menu,#jc-mobile-nav{display:none!important}}
+
+/* Controles comunes y jerarquía de administración. */
+.jc-gestion-v2 .admin-content .btn-send,.jc-gestion-v2 .admin-content .btn-secundario,.jc-gestion-v2 .admin-content .btn-rol{font-family:inherit;font-size:13px;font-weight:650;letter-spacing:normal;text-transform:none;min-height:44px;border-radius:8px}
+.jc-gestion-v2 .admin-content label{font-size:13px!important;letter-spacing:normal!important;text-transform:none!important}
+.jc-gestion-v2 .admin-content input:not([type=checkbox]):not([type=radio]),.jc-gestion-v2 .admin-content select,.jc-gestion-v2 .admin-content textarea{font-size:16px;max-width:100%;box-sizing:border-box}
+.jc-gestion-v2 .admin-content .card-admin,.jc-gestion-v2 .banda .panel{border-color:var(--jc-edge);box-shadow:none}
+.jc-gestion-v2 .admin-content .admin-view-header p{max-width:420px;line-height:1.55}
+.jc-gestion-v2 .jc-att-matrix-details .table-scroll{max-width:100%;overflow:auto}
+.jc-gestion-v2 .jc-legacy-links{margin-bottom:20px}
+@media(max-width:620px){
+ .jc-gestion-v2 .admin-content .admin-grid-doble,.jc-gestion-v2 .admin-content .grid-ficha-musical,.jc-gestion-v2 .admin-content .admin-module-grid{grid-template-columns:minmax(0,1fr)}
+ .jc-gestion-v2 .admin-content .admin-actions-row,.jc-gestion-v2 .jc-v2-actions{align-items:stretch}
+ .jc-gestion-v2 .admin-content .admin-actions-row button{flex:1 1 140px;white-space:normal}
+ .jc-gestion-v2 .admin-content .jc-v2-actions button{flex:1 1 auto;white-space:normal}
+ .jc-gestion-v2 .admin-content .table-scroll{max-width:100%}
+}

@@ -316,17 +316,8 @@ function mostrarAccesoDenegado(mensaje) {
 ------------------------------------------------------------ */
 
 async function cargarCatalogoEnMemoria() {
-    const { data, error } = await clienteSupabase
-        .from('catalogo_marchas')
-        .select('id_marcha, titulo, autor, cornetas, duracion_seg');
-
-    if (error) {
-        console.error('Error cargando catálogo:', error);
-        catalogoCache = [];
-        return;
-    }
-
-    catalogoCache = data || [];
+    try { catalogoCache = await JCBanda.query('catalogo_marchas',q=>q); }
+    catch (error) { console.error('Error cargando catálogo:', error); catalogoCache = []; }
 }
 
 async function comprobarEstadoSistema() {

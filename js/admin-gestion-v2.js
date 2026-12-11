@@ -30,7 +30,7 @@
   }
   $('jc-stats-nav').hidden=id!=='estadisticas';
   $('jc-stats-nav').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.jcOp===(op||r.op))));
-  if(write){const active=document.querySelector('.admin-view.activa')?.dataset.adminView;const hash=active==='conciertos'?'conciertos':id==='estadisticas'&&op&&op!=='estadisticas'?id+'/'+op:id;history.replaceState({},'',location.pathname+location.search+'#'+hash);}
+  if(write){const active=document.querySelector('.admin-view.activa')?.dataset.adminView;const hash=['conciertos','repertorios','temporadas'].includes(active)?active:id==='estadisticas'&&op&&op!=='estadisticas'?id+'/'+op:id;history.replaceState({},'',location.pathname+location.search+'#'+hash);}
  }
  function go(id,op=null){
   const r=routeById(id);if(!r)return;
@@ -145,6 +145,13 @@
    function paintCatalog(){const q=normalize($('jc-catalog-search').value.trim()),all=catalogoCache.filter(m=>normalize(m.titulo+' '+m.autor).includes(q));const sel=$('jc-catalog-results');sel.replaceChildren(...all.slice(0,60).map(m=>new Option(m.titulo+' — '+(m.autor||'Autor sin indicar'),m.id_marcha)));sel.selectedIndex=-1;$('jc-catalog-status').textContent=all.length+' resultados'+(all.length>60?' · afina la búsqueda para ver más':'');}
    $('jc-catalog-search').oninput=paintCatalog;$('jc-catalog-results').onchange=()=>{catalog.value=$('jc-catalog-results').value;buscarMarchaParaFicha();};paintCatalog();
   }
+  // Conservar acceso a las secciones que se generan dinámicamente.
+  const linkLegacy=(view,label)=>'<button type="button" data-jc-legacy="'+view+'">'+label+'</button>';
+  for(const [view,buttons] of [['catalogo',[['repertorios','Gestionar repertorios']]],['repertorios',[['catalogo','Volver al catálogo']]],['usuarios',[['temporadas','Gestionar temporadas']]],['temporadas',[['usuarios','Volver a permisos']]]]){
+   const section=document.querySelector('[data-admin-view="'+view+'"]');if(!section)continue;
+   (section.querySelector('.admin-view-header')||section.firstElementChild)?.insertAdjacentHTML('afterend','<div class="jc-v2-actions jc-legacy-links">'+buttons.map(([v,label])=>linkLegacy(v,label)).join('')+'</div>');
+  }
+  document.addEventListener('click',e=>{const btn=e.target.closest('[data-jc-legacy]');if(!btn)return;const v=btn.dataset.jcLegacy;original(v)?.click();sync(['catalogo','repertorios'].includes(v)?'musical':'configuracion');});
   document.querySelector('[data-admin-view="conciertos"] .admin-view-header').insertAdjacentHTML('afterend','<div class="jc-v2-actions"><button type="button" data-jc-route="agenda">← Volver a Agenda</button></div>');
   document.addEventListener('click',e=>{
    const nav=e.target.closest('[data-jc-route]');if(nav){go(nav.dataset.jcRoute);return;}
@@ -154,13 +161,15 @@
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&more){setMore(false);$('jc-more-toggle').focus();}});
   document.addEventListener('jc:operation',e=>{if(!routing&&root.classList.contains('activa'))sync(routeByOp(e.detail),e.detail);});
-  document.addEventListener('jc:admin-view',e=>{if(routing)return;const v=e.detail;if(v==='banda'){const op=root.querySelector('.jc-operations-tabs [aria-pressed="true"]')?.dataset.section||'agenda';sync(routeByOp(op),op);}else if(v==='conciertos')sync('agenda');else sync(routes.find(r=>r.view===v)?.id||'inicio');});
+  document.addEventListener('jc:admin-view',e=>{if(routing)return;const v=e.detail;if(v==='banda'){const op=root.querySelector('.jc-operations-tabs [aria-pressed="true"]')?.dataset.section||'agenda';sync(routeByOp(op),op);}else if(v==='conciertos')sync('agenda');else if(v==='repertorios')sync('musical');else if(v==='temporadas')sync('configuracion');else sync(routes.find(r=>r.view===v)?.id||'inicio');});
   mountPermissionFilters();mountAttendanceFilters();
   document.body.classList.add('jc-gestion-v2');ready=true;
+  const brand=document.querySelector('.header-center h2');if(brand)brand.textContent='JC Gestión 2.0';
   const [id,op]=initial.split('/');
   if(routeById(id))go(id,op==='historial'||op==='informes'?op:null);
   else if(initial==='banda')go('agenda');
   else if(initial==='conciertos')sync('agenda');
+  else if(initial==='repertorios'||initial==='temporadas'){original(initial)?.click();sync(initial==='repertorios'?'musical':'configuracion');}
   else go(routes.find(r=>r.view===initial)?.id||'inicio');
  }
  document.addEventListener('jc:dashboard',e=>dashboard(e.detail));
