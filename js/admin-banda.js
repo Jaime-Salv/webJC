@@ -144,7 +144,7 @@
   $('ba-mm-form').onsubmit=e=>{e.preventDefault();run(async()=>{
     const f=e.target,b=f.querySelector('[type="submit"]');b.disabled=true;
     try{const v=Object.fromEntries(new FormData(f));v.activo=f.elements.activo.checked;
-      const saved=await pinRpc('guardar',v);$('ba-mm-dialog').close();await load();
+      const saved=await pinRpc('guardar',v);$('ba-mm-dialog').close();await load();document.dispatchEvent(new Event('jc:attendance-changed'));
       B.notice(v.id?'Ficha actualizada.':'Ficha creada. Ahora asigna su PIN.');
       if(!v.id)await editPin(saved.id);
     }finally{b.disabled=false;}
@@ -159,7 +159,7 @@
   $('ba-mm-review-form').onsubmit=e=>{e.preventDefault();run(async()=>{
     const f=e.target,b=f.querySelector('[type="submit"]');b.disabled=true;
     try{await pinRpc('revisar',{...Object.fromEntries(new FormData(f)),evento_id:selected});
-    $('ba-mm-review-dialog').close();await details(selected);B.notice('Revisión guardada.');
+    $('ba-mm-review-dialog').close();await details(selected);document.dispatchEvent(new Event('jc:attendance-changed'));B.notice('Revisión guardada.');
     }finally{b.disabled=false;}
   });};
   $('ba-editor-close').onclick=()=>$('ba-editor').hidden=true;
@@ -203,7 +203,7 @@
   };
   document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());
   for(const [form,action,dialog,errorId] of [['ba-manual-form','manual','ba-manual-dialog','ba-manual-error'],['ba-member-form','perfil','ba-member-dialog','ba-member-error']]) {
-   $(form).onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const data=Object.fromEntries(new FormData(e.target));if(action==='manual'){data.usuario_id=manualUser;data.evento_id=selected;}await B.rpc(action,data);$(dialog).close();await load();B.notice('Cambios guardados.');}catch(err){$(errorId).textContent=err.message;$(errorId).hidden=false;}finally{b.disabled=false;}};
+   $(form).onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const data=Object.fromEntries(new FormData(e.target));if(action==='manual'){data.usuario_id=manualUser;data.evento_id=selected;}await B.rpc(action,data);$(dialog).close();await load();document.dispatchEvent(new Event('jc:attendance-changed'));B.notice('Cambios guardados.');}catch(err){$(errorId).textContent=err.message;$(errorId).hidden=false;}finally{b.disabled=false;}};
   }
   $('tabla-usuarios-admin').addEventListener('click',e=>{const b=e.target.closest('[data-member-edit]');if(b)run(()=>memberEdit(b.dataset.memberEdit));});
   document.addEventListener('agenda:refresh',()=>run(load));
