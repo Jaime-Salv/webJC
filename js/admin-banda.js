@@ -29,7 +29,7 @@
  async function details(id) {
   selected=id;const ev=events.find(e=>e.id===id);if(!ev)return;
   const detailData=await Promise.all([B.query('banda_convocados',q=>q.eq('evento_id',id)),B.query('banda_respuestas',q=>q.eq('evento_id',id)),B.query('banda_asistencias',q=>q.eq('evento_id',id))]);
-  if(selected!==id)return;[roster,responses,attendance]=detailData;manualAttendance=await pinRpc('asistencias',{evento_id:id});
+  if(selected!==id)return;const manualData=await pinRpc('asistencias',{evento_id:id});if(selected!==id)return;[roster,responses,attendance]=detailData;manualAttendance=manualData; $('ba-detail').dataset.eventId=id;
   const grouped=new Map();
   roster.forEach(c=>{const label=instrument(c.usuario_id).trim().replace(/\s+/g,' ')||'Sin instrumento',key=label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
    if(!grouped.has(key))grouped.set(key,{label,total:0,voy:[],no:[],pending:[]});
