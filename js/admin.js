@@ -27,7 +27,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     prepararNavegacionAdmin();
-    await Promise.all([cargarCatalogoEnMemoria(),cargarUsuariosAdmin(),cargarConciertosAdmin()]);
+    document.addEventListener('jc:admin-view',e=>{if(e.detail==='usuarios')cargarUsuariosAdmin();});
+    if(document.querySelector('[data-admin-view="usuarios"].activa'))cargarUsuariosAdmin();
+    await Promise.all([cargarCatalogoEnMemoria(),cargarConciertosAdmin()]);
     await comprobarEstadoSistema();
     await actualizarResumenAdmin();
 
@@ -153,6 +155,7 @@ function mostrarVistaAdmin(nombreVista, actualizarHash = true) {
     }
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.dispatchEvent(new CustomEvent('jc:admin-view',{detail:nombreVista}));
 }
 
 async function actualizarResumenAdmin() {
@@ -315,17 +318,8 @@ function mostrarAccesoDenegado(mensaje) {
 ------------------------------------------------------------ */
 
 async function cargarCatalogoEnMemoria() {
-    const { data, error } = await clienteSupabase
-        .from('catalogo_marchas')
-        .select('id_marcha, titulo, autor, cornetas, duracion_seg');
-
-    if (error) {
-        console.error('Error cargando catálogo:', error);
-        catalogoCache = [];
-        return;
-    }
-
-    catalogoCache = data || [];
+    try { catalogoCache = await JCBanda.query('catalogo_marchas',q=>q); }
+    catch (error) { console.error('Error cargando catálogo:', error); catalogoCache = []; }
 }
 
 async function comprobarEstadoSistema() {
@@ -1204,10 +1198,10 @@ async function cargarUsuariosAdmin() {
 
     contenedor.innerHTML = `<p style="color:#999;">Cargando usuarios...</p>`;
 
-    const { data, error } = await clienteSupabase
-        .from('perfiles')
-        .select('id, username, nombre_completo, email, rol, es_musico, created_at')
-        .order('created_at', { ascending: false });
+    let data, error;
+    try {
+        data = await JCBanda.query('perfiles', q => q.select('id, username, nombre_completo, email, rol, es_musico, created_at').order('created_at', { ascending: false }));
+    } catch (err) { error = err; }
 
     if (error) {
         console.error('Error cargando usuarios:', error);

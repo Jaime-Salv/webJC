@@ -15,21 +15,37 @@
  const name=id=>member(id)?.nombre||profiles.find(x=>x.id===id)?.nombre_completo||profiles.find(x=>x.id===id)?.username||'Sin nombre';
  const instrument=id=>member(id)?.instrumento||'Sin instrumento';
  async function run(fn){try{await fn();}catch(e){B.notice(e.message,true);}}
- async function load() {
+ let lastLoad=0,loadPending=null;
+ async function load(){
+  // Serializa las recargas para no mezclar respuestas de una edición y un sondeo.
+  const previous=loadPending;
+  const task=(async()=>{if(previous)await previous.catch(()=>{});await loadData();lastLoad=Date.now();})();
+  loadPending=task;try{return await task;}finally{if(loadPending===task)loadPending=null;}
+ }
+ async function ensureLoaded(){if(loadPending)await loadPending;else if(Date.now()-lastLoad>15000)await load();}
+ async function loadData() {
   [events,members,profiles,extras]=await Promise.all([B.query('banda_eventos',q=>q.order('inicio')),B.query('banda_fichas'),B.query('perfiles',q=>q.order('username')),B.query('banda_detalles')]);
-  const finales=await B.query('maestro_procesiones',q=>q.eq('estado','Finalizada').order('fecha',{ascending:false}));
-  const conciertosArchivados=await B.query('conciertos',q=>q.eq('archivado',true));
+  const [finales,conciertosArchivados]=await Promise.all([B.query('maestro_procesiones',q=>q.eq('estado','Finalizada').order('fecha',{ascending:false})),B.query('conciertos',q=>q.eq('archivado',true))]);
    events.forEach(e=>{e.finalizado=conciertosArchivados.some(c=>e.concierto_id&&String(c.id_concierto)===String(e.concierto_id))||finales.some(p=>(e.procesion_id&&String(p.id_procesion)===String(e.procesion_id))||(e.concierto_id&&String(p.concierto_id)===String(e.concierto_id)));e.extra=extras.find(d=>d.evento_id===e.id)||{};e.convocatoria=e.extra.convocatoria||e.inicio;});
-  try{manualMembers=await pinRpc('listar');renderManualMembers();}catch(err){console.warn('Fichas manuales:',err);}paintEvents();const stats=document.getElementById('jc-admin-quick-stats');if(stats){const upcoming=events.filter(e=>e.estado!=='cancelado'&&Date.parse(e.fin)>Date.now());stats.innerHTML=[['Próximas actividades',upcoming.length],['Ensayos',upcoming.filter(e=>e.tipo==='ensayo').length],['Otras convocatorias',upcoming.filter(e=>e.tipo!=='ensayo').length]].map(([label,n])=>`<div class="jc-admin-stat"><strong>${n}</strong><span>${label}</span></div>`).join('');}if(selected)await details(selected);
+  let manualError=false;try{manualMembers=await pinRpc('listar');renderManualMembers();}catch(err){manualError=true;console.warn('Fichas manuales:',err);}renderDirectory(manualError);paintEvents();document.dispatchEvent(new CustomEvent('jc:dashboard',{detail:{events:events.map(({id,titulo,tipo,inicio,fin,estado,finalizado,lugar,convocatoria})=>({id,titulo,tipo,inicio,fin,estado,finalizado,lugar,convocatoria})),registered:profiles.filter(p=>p.es_musico===true||p.rol==='musico').length,manual:manualError?null:manualMembers.filter(m=>m.activo).length}}));const stats=document.getElementById('jc-admin-quick-stats');if(stats){const upcoming=events.filter(e=>e.estado!=='cancelado'&&Date.parse(e.fin)>Date.now());stats.innerHTML=[['Próximas actividades',upcoming.length],['Ensayos',upcoming.filter(e=>e.tipo==='ensayo').length],['Otras convocatorias',upcoming.filter(e=>e.tipo!=='ensayo').length]].map(([label,n])=>`<div class="jc-admin-stat"><strong>${n}</strong><span>${label}</span></div>`).join('');}if(selected)await details(selected);
  }
+ let eventLimit=25;
+ const normalizeEvent=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  function paintEvents() {
-  const list=events.filter(e=>$('ba-kind').value==='all'||e.tipo===$('ba-kind').value).filter(e=>$('ba-filter').value==='all'||Date.parse(e.fin)>=Date.now()&&!e.finalizado);
-  $('ba-events').innerHTML=list.map(e=>`<article class="event ${e.id===selected?'selected':''}" style="margin-bottom:12px"><span class="badge">${e.tipo==='ensayo'?'Ensayo':e.tipo==='extraordinario'?'Extraordinario · Privado':'Actuación'}</span>${e.finalizado?' <span class="badge">Finalizada</span>':''}${e.estado==='cancelado'?' <span class="badge warn">Cancelado</span>':''}<h3>${E(e.titulo)}</h3><p class="muted">${B.fecha(e.inicio)}<br>${E(e.lugar)}</p><div class="row"><button data-select="${e.id}" type="button">Respuestas y asistencia</button><button type="button" class="primary" data-qr="${e.id}" ${e.estado==='cancelado'||e.finalizado||Date.parse(e.fin)<=Date.now()?'disabled':''}>QR de fichaje</button></div></article>`).join('')||'<p class="muted">No hay convocatorias. Crea la primera.</p>';
+  const q=normalizeEvent($('jc-event-search')?.value.trim());
+  const list=events.filter(e=>normalizeEvent(e.titulo+' '+e.lugar).includes(q)).filter(e=>$('ba-kind').value==='all'||e.tipo===$('ba-kind').value).filter(e=>$('ba-filter').value==='all'||e.estado!=='cancelado'&&Date.parse(e.fin)+(e.tipo==='ensayo'?1800000:0)>=Date.now());
+  if($('ba-filter').value==='all')list.sort((a,b)=>Date.parse(b.inicio)-Date.parse(a.inicio));
+  if($('jc-event-count'))$('jc-event-count').textContent=list.length+' actividades · '+Math.min(eventLimit,list.length)+' visibles';
+  $('ba-events').innerHTML=list.slice(0,eventLimit).map(e=>`<article class="event ${e.id===selected?'selected':''}" style="margin-bottom:12px"><span class="badge">${e.tipo==='ensayo'?'Ensayo':e.tipo==='extraordinario'?'Extraordinario · Privado':'Actuación'}</span>${e.finalizado?' <span class="badge">Finalizada</span>':''}${e.estado==='cancelado'?' <span class="badge warn">Cancelado</span>':''}<h3>${E(e.titulo)}</h3><p class="muted">${B.fecha(e.inicio)}<br>${E(e.lugar)}</p><div class="row"><button data-select="${e.id}" type="button">Respuestas y asistencia</button><button type="button" class="primary" data-qr="${e.id}" ${e.estado==='cancelado'||Date.parse(e.fin)+(e.tipo==='ensayo'?1800000:0)<=Date.now()?'disabled':''}>QR de fichaje</button></div></article>`) .join('')||'<p class="muted">No hay actividades que coincidan con los filtros.</p>';
+  if(list.length>eventLimit)$('ba-events').insertAdjacentHTML('beforeend','<button type="button" id="jc-events-more">Mostrar más actividades</button>');
  }
+ let detailGeneration=0;
  async function details(id) {
-  selected=id;const ev=events.find(e=>e.id===id);if(!ev)return;
-  const detailData=await Promise.all([B.query('banda_convocados',q=>q.eq('evento_id',id)),B.query('banda_respuestas',q=>q.eq('evento_id',id)),B.query('banda_asistencias',q=>q.eq('evento_id',id))]);
-  if(selected!==id)return;[roster,responses,attendance]=detailData;manualAttendance=await pinRpc('asistencias',{evento_id:id});
+  const generation=++detailGeneration;
+  const ev=events.find(e=>e.id===id);if(!ev)throw Error('No se encuentra la convocatoria. Actualiza la agenda.');
+  selected=id;const previousHost=$('ba-detail'),expanded=previousHost.dataset.eventId===id?[...previousHost.querySelectorAll('details')].map(d=>d.open):[];
+  const [detailData,manualData]=await Promise.all([Promise.all([B.query('banda_convocados',q=>q.eq('evento_id',id)),B.query('banda_respuestas',q=>q.eq('evento_id',id)),B.query('banda_asistencias',q=>q.eq('evento_id',id))]),pinRpc('asistencias',{evento_id:id})]);
+  if(selected!==id||generation!==detailGeneration)return;[roster,responses,attendance]=detailData;if(!Array.isArray(manualData))throw Error('No se han podido consultar los fichajes PIN.');manualAttendance=manualData; $('ba-detail').dataset.eventId=id;
   const grouped=new Map();
   roster.forEach(c=>{const label=instrument(c.usuario_id).trim().replace(/\s+/g,' ')||'Sin instrumento',key=label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
    if(!grouped.has(key))grouped.set(key,{label,total:0,voy:[],no:[],pending:[]});
@@ -39,7 +55,7 @@
   const forecast=[...grouped.values()].sort((a,b)=>a.label.localeCompare(b.label,'es',{sensitivity:'base'})).map(g=>`<section class="ba-instrument"><h4>${E(g.label)} <span class="muted">${g.total} músico${g.total===1?'':'s'}</span></h4>${g.objetivo!=null?`<p class="bp-coverage ${g.voy.length<g.objetivo?'short':''}">Objetivo: ${g.objetivo} · Confirmados: ${g.voy.length} · Faltan: ${Math.max(0,g.objetivo-g.voy.length)}</p>`:''}<div class="ba-instrument-columns">${[['voy','Voy'],['no','No voy'],['pending','Sin responder']].map(([key,label])=>`<div class="ba-instrument-status" data-forecast-status="${key}"><h5>${label} <span class="badge">${g[key].length}</span></h5>${g[key].length?`<ul>${g[key].sort((a,b)=>a.localeCompare(b,'es',{sensitivity:'base'})).map(n=>`<li>${E(n)}</li>`).join('')}</ul>`:'<p class="muted">Nadie</p>'}</div>`).join('')}</div></section>`).join('')||'<p class="muted">Todavía no hay músicos convocados.</p>';
   const rehearsal=ev.tipo==='ensayo';
   const voy=responses.filter(r=>r.respuesta==='voy').length,no=responses.filter(r=>r.respuesta==='no_voy').length,pres=attendance.filter(a=>a.estado==='presente').length+manualAttendance.filter(a=>a.estado==='presente').length;
-  $('ba-detail').innerHTML=`<h2>${E(ev.titulo)}</h2><p class="muted">${B.fecha(ev.inicio)} · ${E(ev.lugar)}</p><div class="jc-detail-summary">${rehearsal?'<p class="muted">Ensayo sin confirmación previa. Solo se registra la asistencia.</p>':`<div class="stat"><b>${voy}</b>Voy</div><div class="stat"><b>${no}</b>No voy</div><div class="stat"><b>${roster.length-responses.length}</b>Sin responder</div>`}<div class="stat"><b>${pres}</b>Presentes</div></div><p class="muted">Fichaje: ${ev.fichaje_abierto&&Date.parse(ev.abierto_hasta)>Date.now()?'abierto hasta '+B.fecha(ev.abierto_hasta):'cerrado'}.</p><p class="muted">El QR de asistencia está disponible desde ${B.fecha(Date.parse(ev.convocatoria||ev.inicio)-2*60*60*1000)} hasta ${B.fecha(Date.parse(ev.fin)+(ev.tipo==='ensayo'?1800000:0))}. Con cuenta se ficha automáticamente; sin cuenta se introduce el PIN personal tras escanear. Cada evento tiene un QR único que permanece igual y puede imprimirse.</p><div class="jc-detail-tools"><details><summary>Herramientas y ajustes del evento</summary><div class="row"><button data-action="edit">Ajustes de convocatoria</button>${ev.concierto_id||ev.procesion_id?`${ev.finalizado?'':`<button data-action="start-live" class="primary">${ev.concierto_id?'Pasar al historial':'Empezar directo'}</button>`}<button data-action="source">Editar publicación</button>`:''}<button data-action="convocar">Añadir nuevos músicos</button><button data-action="open" class="primary" ${ev.estado==='cancelado'?'disabled':''}>Ver QR / abrir fichaje</button><button data-action="close">Cerrar fichaje</button><button data-action="export">Exportar CSV</button><button data-action="cancel" ${ev.estado==='cancelado'?'disabled':''}>Cancelar evento</button></div></details></div><section id="bp-event-extra"></section>${rehearsal?'':`<details class="jc-detail-people"><summary>Previsión por instrumento · Ver desglose</summary><div id="ba-instrument-forecast">${forecast}</div></details>`}<details class="jc-detail-people"><summary>Listado de músicos (${roster.length}) · Abrir fichajes y revisiones</summary><p class="muted">«Sin fichaje» no es una ausencia confirmada. Revisa los casos pendientes. La lista se actualiza automáticamente.</p><div class="table-scroll"><table><thead><tr><th>Músico</th><th>Confirmación</th><th>Asistencia</th><th>Revisión</th></tr></thead><tbody>${roster.slice().sort((a,b)=>(instrument(a.usuario_id)+name(a.usuario_id)).localeCompare(instrument(b.usuario_id)+name(b.usuario_id),'es')).map(c=>{
+  $('ba-detail').innerHTML=`<h2>${E(ev.titulo)}</h2><p class="muted">${B.fecha(ev.inicio)} · ${E(ev.lugar)}</p><div class="jc-detail-summary">${rehearsal?'<p class="muted">Ensayo sin confirmación previa. Solo se registra la asistencia.</p>':`<div class="stat"><b>${voy}</b>Voy</div><div class="stat"><b>${no}</b>No voy</div><div class="stat"><b>${roster.length-responses.length}</b>Sin responder</div>`}<div class="stat"><b>${pres}</b>Presentes</div></div><p class="muted">Fichaje: ${ev.fichaje_abierto&&Date.parse(ev.abierto_hasta)>Date.now()?'abierto hasta '+B.fecha(ev.abierto_hasta):'cerrado'}.</p><p class="muted">El QR de asistencia está disponible desde ${B.fecha(Date.parse(ev.convocatoria||ev.inicio)-2*60*60*1000)} hasta ${B.fecha(Date.parse(ev.fin)+(ev.tipo==='ensayo'?1800000:0))}. Con cuenta se ficha automáticamente; sin cuenta se introduce el PIN personal tras escanear. Cada evento tiene un QR único que permanece igual y puede imprimirse.</p><div class="jc-event-primary"><button type="button" data-jc-route="agenda">← Agenda</button><button data-action="open" class="primary" ${ev.estado==='cancelado'||Date.parse(ev.fin)+(ev.tipo==='ensayo'?1800000:0)<=Date.now()?'disabled':''}>Mostrar QR de fichaje</button><button data-action="edit">Editar convocatoria</button>${ev.concierto_id||ev.procesion_id?`${ev.finalizado?'':`<button data-action="start-live">${ev.concierto_id?'Pasar al historial':'Empezar directo'}</button>`}<button data-action="source">Editar publicación</button>`:''}</div><div class="jc-detail-tools"><details><summary>Más acciones del evento</summary><div class="row"><button data-action="convocar">Añadir nuevos músicos</button><button data-action="close">Cerrar fichaje</button><button data-action="export">Exportar CSV</button><button data-action="cancel" ${ev.estado==='cancelado'?'disabled':''}>Cancelar evento</button></div></details></div><section id="bp-event-extra"></section>${rehearsal?'':`<details class="jc-detail-people"><summary>Previsión por instrumento · Ver desglose</summary><div id="ba-instrument-forecast">${forecast}</div></details>`}<details class="jc-detail-people"><summary>Listado de músicos (${roster.length}) · Abrir fichajes y revisiones</summary><p class="muted">«Sin fichaje» no es una ausencia confirmada. Revisa los casos pendientes. La lista se actualiza automáticamente.</p><div class="table-scroll"><table><thead><tr><th>Músico</th><th>Confirmación</th><th>Asistencia</th><th>Revisión</th></tr></thead><tbody>${roster.slice().sort((a,b)=>(instrument(a.usuario_id)+name(a.usuario_id)).localeCompare(instrument(b.usuario_id)+name(b.usuario_id),'es')).map(c=>{
    const r=responses.find(x=>x.usuario_id===c.usuario_id),a=attendance.find(x=>x.usuario_id===c.usuario_id);
    return `<tr><td>${E(name(c.usuario_id))}<br><small>${E(instrument(c.usuario_id))}</small></td><td>${rehearsal?'No requerida':r?(r.respuesta==='voy'?'Voy':'No voy'):'Sin responder'}${r?`<br><small>${B.fecha(r.actualizado_en)}</small>`:''}</td><td><span class="badge ${a?.estado==='presente'?'good':a?.estado==='incidencia'?'warn':''}">${E(B.asistencia(a))}</span>${a?`<br><small>${B.fecha(a.registrado_en)} · ${E(a.metodo)}</small>${a.motivo?`<p class="muted">${E(a.motivo)}</p>`:''}`:''}</td><td><button data-manual="${c.usuario_id}">Revisar</button></td></tr>`;
   }).join('')}</tbody></table></div></details><details><summary>Historial de cambios del evento</summary><div id="ba-audit">Cargando…</div></details>`;
@@ -48,13 +64,18 @@
     return `<tr><td>${E(m.nombre)}<br><small>${E(m.instrumento)} · Sin cuenta</small></td><td><span class="badge ${a?.estado==='presente'?'good':''}">${E(a?B.asistencia(a):'Sin fichaje')}</span>${a?'<br><small>'+B.fecha(a.registrado_en)+' · '+E(a.metodo)+'</small>':''}</td><td><button type="button" data-pin-review="${m.id}">Revisar</button></td></tr>`;
    }).join('');
   $('ba-detail').insertAdjacentHTML('beforeend',`<details class="jc-detail-people"><summary>Músicos sin cuenta (${manualMembers.filter(m=>m.activo).length}) · Fichajes PIN</summary><p class="muted">El fichaje normal se realiza mediante QR y PIN. Las correcciones son revisiones administrativas.</p><div class="table-scroll"><table><thead><tr><th>Músico</th><th>Asistencia</th><th>Revisión</th></tr></thead><tbody>${manualRows}</tbody></table></div></details>`);
+  $('ba-detail').querySelectorAll('details').forEach((d,i)=>{if(expanded[i])d.open=true;});
   paintEvents();
   ev.memberNames=Object.fromEntries(roster.map(c=>[c.usuario_id,name(c.usuario_id)]));document.dispatchEvent(new CustomEvent('banda:detalle',{detail:ev}));
-  const audit=await B.query('banda_auditoria',q=>q.eq('evento_id',id).order('creado_en',{ascending:false}).limit(100));
-  if(selected!==id)return;
-  $('ba-audit').innerHTML=audit.map(a=>`<p class="muted">${B.fecha(a.creado_en)} · ${E(name(a.actor_id))} · ${E(a.accion)}${a.usuario_id?' · '+E(name(a.usuario_id)):''}${a.detalle?.motivo?' · '+E(a.detalle.motivo):''}</p>`).join('')||'Sin cambios.';
+  const auditHost=$('ba-audit'),auditPanel=auditHost.closest('details');
+  const loadAudit=async()=>{if(!auditPanel.open||auditHost.dataset.loaded)return;auditHost.dataset.loaded='1';try{
+  const {data:audit,error}=await clienteSupabase.from('banda_auditoria').select('*').eq('evento_id',id).order('creado_en',{ascending:false}).limit(100);if(error)throw error;
+  if(selected!==id||generation!==detailGeneration||!auditHost.isConnected)return;
+  auditHost.innerHTML=(audit||[]).map(a=>`<p class="muted">${B.fecha(a.creado_en)} · ${E(name(a.actor_id))} · ${E(a.accion)}${a.usuario_id?' · '+E(name(a.usuario_id)):''}${a.detalle?.motivo?' · '+E(a.detalle.motivo):''}</p>`).join('')||'Sin cambios.';}catch(err){delete auditHost.dataset.loaded;auditHost.textContent='No se ha podido cargar el historial. Cierra y vuelve a abrir para reintentar.';}};
+  auditPanel.addEventListener('toggle',loadAudit);if(auditPanel.open)loadAudit();
  }
  function edit(ev) {
+  const panel=$('ba-editor');const destination=document.querySelector('[data-operation-panel="'+(ev?'control':'agenda')+'"]');if(destination)destination.appendChild(panel);window.JCBandaNavigate?.open(ev?'control':'agenda');
   const f=$('ba-form');f.reset();f.elements.id.value=ev?.id||'';
   if(ev){for(const k of ['titulo','tipo','lugar','notas'])f.elements[k].value=ev[k]??'';for(const k of ['inicio','fin','limite_respuesta'])f.elements[k].value=B.localInput(ev[k]);}
   const linked=ev&&(ev.concierto_id||ev.procesion_id);
@@ -81,7 +102,7 @@
  }
  async function openQr(id=selected){
   const ev=events.find(e=>e.id===id);if(!ev)throw Error('No se encuentra la convocatoria. Actualiza el listado.');
-  if(ev.estado==='cancelado'||Date.parse(ev.fin)+(ev.tipo==='ensayo'?1800000:0)<=Date.now())throw Error('No se puede abrir el fichaje de un evento cancelado o finalizado.');
+  if(ev.estado==='cancelado'||Date.parse(ev.fin)+(ev.tipo==='ensayo'?1800000:0)<=Date.now())throw Error('No se puede abrir el fichaje de un evento cancelado o fuera de su ventana de asistencia.');
   const momentoApertura=Date.parse(ev.convocatoria||ev.inicio)-2*60*60*1000;
   if(Date.now()>=momentoApertura) await B.rpc('abrir',{evento_id:id});
   qrEvent=id;$('ba-qr-title').textContent=ev.titulo+' · '+ev.lugar;
@@ -92,6 +113,24 @@
  function exportCsv(){const ev=events.find(e=>e.id===selected);B.csv([['Evento','Inicio (Madrid)','Músico','Instrumento','Confirmación','Respuesta registrada','Asistencia','Método','Registro de llegada','Última revisión','Revisado por','Motivo'],...roster.map(c=>{const r=responses.find(x=>x.usuario_id===c.usuario_id),a=attendance.find(x=>x.usuario_id===c.usuario_id);return [ev.titulo,B.fecha(ev.inicio),name(c.usuario_id),instrument(c.usuario_id),ev.tipo==='ensayo'?'No requerida':r?.respuesta||'Sin responder',r?B.fecha(r.actualizado_en):'',B.asistencia(a),a?.metodo||'',a?B.fecha(a.registrado_en):'',a?B.fecha(a.actualizado_en):'',a?.revisado_por?name(a.revisado_por):'',a?.motivo||''];}),...manualMembers.filter(m=>m.activo).map(m=>{const a=manualAttendance.find(x=>x.musico_id===m.id);return [ev.titulo,B.fecha(ev.inicio),m.nombre,m.instrumento,ev.tipo==='ensayo'?'No requerida':'Sin respuesta (sin cuenta)','',a?B.asistencia(a):'Sin fichaje',a?.metodo||'',a?B.fecha(a.registrado_en):'',a?B.fecha(a.actualizado_en):'',a?.revisado_por?name(a.revisado_por):'',a?.motivo||''];})],`asistencia-${ev.tipo}-${B.dia(ev.inicio)}.csv`);}
 
  const pinRpc=async(action,data={})=>{const {data:result,error}=await clienteSupabase.rpc('banda_pin_admin',{p_accion:action,p_datos:data});if(error)throw error;return result;};
+ function renderDirectory(manualError){
+  const host=$('jc-member-directory');if(!host)return;
+  const query=$('jc-member-search'),filter=$('jc-member-filter');
+  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const people=[
+   ...profiles.filter(p=>p.es_musico===true||p.rol==='musico').map(p=>({id:p.id,nombre:name(p.id),instrumento:instrument(p.id),type:'registered',active:true})),
+   ...manualMembers.map(m=>({id:m.id,nombre:m.nombre,instrumento:m.instrumento,type:'manual',active:!!m.activo,pin:!!m.tiene_pin}))
+  ].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{sensitivity:'base'}));
+  const paint=()=>{
+   const q=norm(query.value),kind=filter.value;
+   const rows=people.filter(p=>(kind==='all'||kind==='active'&&p.active||kind===p.type)&&norm(p.nombre+' '+p.instrumento).includes(q));
+   host.innerHTML=(manualError?'<p class="notice error">No se han podido actualizar los músicos sin cuenta. Reintenta con Actualizar.</p>':'')+'<p class="muted" role="status">'+rows.length+' ficha(s)'+(manualError?' · listado parcial':'')+'</p>'+
+    (rows.map(p=>'<article class="jc-member-card"><div><h3>'+E(p.nombre)+'</h3><p class="muted">'+E(p.instrumento||'Sin instrumento')+' · '+(p.type==='registered'?'Con cuenta':p.active?'Sin cuenta':'Inactivo')+'</p></div><div class="row">'+(p.type==='registered'?'<button type="button" data-jc-member="'+E(p.id)+'">Editar ficha</button>':'<button type="button" data-jc-manual="'+E(p.id)+'">Editar ficha</button><button type="button" data-jc-pin="'+E(p.id)+'">'+(p.pin?'Cambiar PIN':'Asignar PIN')+'</button>')+'<button type="button" class="jc-member-activity-button" data-jc-activity="'+E(p.id)+'" data-jc-access="'+E(p.type)+'">Ver actividad</button></div></article>').join('')||'<p class="muted">No hay fichas que coincidan.</p>');
+  };
+  query.oninput=paint;filter.onchange=paint;
+  host.onclick=e=>{const b=e.target.closest('button');if(!b)return;run(async()=>{if(b.dataset.jcActivity){const person=people.find(p=>String(p.id)===b.dataset.jcActivity&&p.type===b.dataset.jcAccess);if(person)window.JCMemberActivity.open(person);}else if(b.dataset.jcMember)await memberEdit(b.dataset.jcMember);else if(b.dataset.jcManual)openManualForm(b.dataset.jcManual);else if(b.dataset.jcPin)await editPin(b.dataset.jcPin);});};
+  paint();host.closest('[data-operation-panel]').classList.add('jc-directory-ready');
+ }
  function renderManualMembers(){
   const target=$('ba-manual-members');if(!target)return;
   target.innerHTML=manualMembers.map(m=>`<tr><td>${E(m.nombre)}<br><small>${E(m.instrumento)}</small></td><td>${m.activo?'Activo':'Inactivo'}</td><td>${m.tiene_pin?'Configurado':'Pendiente'}</td><td><button type="button" data-mm-edit="${m.id}">Editar ficha</button> <button type="button" data-mm-pin="${m.id}">Cambiar PIN</button></td></tr>`).join('')||'<tr><td colspan="4">Todavía no hay músicos sin cuenta.</td></tr>';
@@ -125,7 +164,7 @@
   $('ba-mm-form').onsubmit=e=>{e.preventDefault();run(async()=>{
     const f=e.target,b=f.querySelector('[type="submit"]');b.disabled=true;
     try{const v=Object.fromEntries(new FormData(f));v.activo=f.elements.activo.checked;
-      const saved=await pinRpc('guardar',v);$('ba-mm-dialog').close();await load();
+      const saved=await pinRpc('guardar',v);$('ba-mm-dialog').close();await load();document.dispatchEvent(new Event('jc:attendance-changed'));
       B.notice(v.id?'Ficha actualizada.':'Ficha creada. Ahora asigna su PIN.');
       if(!v.id)await editPin(saved.id);
     }finally{b.disabled=false;}
@@ -140,15 +179,15 @@
   $('ba-mm-review-form').onsubmit=e=>{e.preventDefault();run(async()=>{
     const f=e.target,b=f.querySelector('[type="submit"]');b.disabled=true;
     try{await pinRpc('revisar',{...Object.fromEntries(new FormData(f)),evento_id:selected});
-    $('ba-mm-review-dialog').close();await details(selected);B.notice('Revisión guardada.');
+    $('ba-mm-review-dialog').close();await details(selected);document.dispatchEvent(new Event('jc:attendance-changed'));B.notice('Revisión guardada.');
     }finally{b.disabled=false;}
   });};
   $('ba-editor-close').onclick=()=>$('ba-editor').hidden=true;
   $('ba-create-extra').onclick=()=>edit(null);
-  $('ba-refresh').onclick=()=>run(load);$('ba-filter').onchange=paintEvents;$('ba-kind').onchange=paintEvents;
-  $('ba-events').onclick=e=>{const b=e.target.closest('[data-select],[data-qr]');if(!b)return;run(async()=>{b.disabled=true;try{const id=b.dataset.qr||b.dataset.select;await details(id);if(b.dataset.qr)await openQr(id);}finally{if(b.isConnected)b.disabled=false;}});};
-  document.addEventListener('banda:select',e=>run(async()=>{await load();await details(e.detail);$('ba-detail').scrollIntoView({behavior:'smooth'});}));
-  document.addEventListener('banda:qr-evento',e=>run(async()=>{await load();await details(e.detail);await openQr(e.detail);}));
+  $('ba-refresh').onclick=()=>run(load);const resetEvents=()=>{eventLimit=25;paintEvents();};$('ba-filter').onchange=resetEvents;$('ba-kind').onchange=resetEvents;$('jc-event-search')?.addEventListener('input',resetEvents);
+  $('ba-events').onclick=e=>{if(e.target.closest('#jc-events-more')){eventLimit+=25;paintEvents();return;}const b=e.target.closest('[data-select],[data-qr]');if(!b)return;run(async()=>{b.disabled=true;try{const id=b.dataset.qr||b.dataset.select;await details(id);if(b.dataset.qr)await openQr(id);else $('ba-detail').scrollIntoView({behavior:'smooth',block:'start'});}finally{if(b.isConnected)b.disabled=false;}});};
+  document.addEventListener('banda:select',e=>run(async()=>{await ensureLoaded();await details(e.detail);$('ba-detail').scrollIntoView({behavior:'smooth',block:'start'});}));
+  document.addEventListener('banda:qr-evento',e=>run(async()=>{await ensureLoaded();await details(e.detail);await openQr(e.detail);}));
   document.addEventListener('banda:qr-publicacion',e=>run(async()=>{document.querySelector('[data-admin-target="banda"]').click();await load();const ev=events.find(x=>e.detail.concierto_id?String(x.concierto_id)===String(e.detail.concierto_id):String(x.procesion_id)===String(e.detail.procesion_id));if(!ev)throw Error('Publica primero la actuación con fecha, inicio, fin y lugar para generar su convocatoria y QR de asistencia.');await details(ev.id);await openQr(ev.id);}));
   $('ba-form').onsubmit=e=>{e.preventDefault();run(async()=>{const b=e.submitter;b.disabled=true;try{const data=Object.fromEntries(new FormData(e.target));data.tipo=events.find(ev=>ev.id===data.id)?.tipo||'extraordinario';for(const k of ['inicio','fin','limite_respuesta'])data[k]=B.madridISO(data[k]);const r=await B.rpc('evento',data);selected=r.id;$('ba-editor').hidden=true;if(data.tipo==='extraordinario'){$('ba-kind').value='extraordinario';$('ba-filter').value='upcoming';}await load();document.dispatchEvent(new Event('agenda:refresh'));B.notice('Convocatoria guardada.');}finally{b.disabled=false;}});};
   $('ba-detail').onclick=e=>run(async()=>{const b=e.target.closest('button');if(!b)return;
@@ -184,12 +223,12 @@
   };
   document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());
   for(const [form,action,dialog,errorId] of [['ba-manual-form','manual','ba-manual-dialog','ba-manual-error'],['ba-member-form','perfil','ba-member-dialog','ba-member-error']]) {
-   $(form).onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const data=Object.fromEntries(new FormData(e.target));if(action==='manual'){data.usuario_id=manualUser;data.evento_id=selected;}await B.rpc(action,data);$(dialog).close();await load();B.notice('Cambios guardados.');}catch(err){$(errorId).textContent=err.message;$(errorId).hidden=false;}finally{b.disabled=false;}};
+   $(form).onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const data=Object.fromEntries(new FormData(e.target));if(action==='manual'){data.usuario_id=manualUser;data.evento_id=selected;}await B.rpc(action,data);$(dialog).close();await load();document.dispatchEvent(new Event('jc:attendance-changed'));B.notice('Cambios guardados.');}catch(err){$(errorId).textContent=err.message;$(errorId).hidden=false;}finally{b.disabled=false;}};
   }
   $('tabla-usuarios-admin').addEventListener('click',e=>{const b=e.target.closest('[data-member-edit]');if(b)run(()=>memberEdit(b.dataset.memberEdit));});
   document.addEventListener('agenda:refresh',()=>run(load));
   await load();
-  const autoRefresh=()=>{if(document.hidden||!document.querySelector('[data-admin-view="banda"].activa')||!$('ba-editor').hidden||document.querySelector('dialog[open]')||document.activeElement?.matches('input,textarea,select'))return;run(load);};
-  setInterval(autoRefresh,30000);document.addEventListener('visibilitychange',autoRefresh);
+  const autoRefresh=()=>{if(loadPending||document.hidden||!document.querySelector('[data-admin-view="banda"].activa')||document.querySelector('[data-operation-panel="control"]')?.hidden||!$('ba-editor').hidden||document.querySelector('dialog[open]')||document.activeElement?.matches('input,textarea,select'))return;run(load);};
+  setInterval(autoRefresh,30000);document.addEventListener('visibilitychange',autoRefresh);document.addEventListener('jc:operation',e=>{if(e.detail==='control'&&Date.now()-lastLoad>30000)autoRefresh();});
  }));
 })();
