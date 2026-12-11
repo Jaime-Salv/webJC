@@ -25,6 +25,12 @@
   }
   return [...m.values()].sort((a,b)=>cmp(a.instrumento,b.instrumento)||cmp(a.nombre,b.nombre)||cmp(a.tipo,b.tipo));
  }
+ function memberActivity(records,id){
+  const kinds=['ensayo','actuacion','extraordinario'];
+  const activity=records.flatMap(r=>{const p=r.rows.find(x=>x.id===id);return p?[{event:r.event,estado:p.estado,respuesta:p.respuesta,acceso:p.acceso}]:[];}).sort((a,b)=>Date.parse(b.event.inicio)-Date.parse(a.event.inicio));
+  const stats=list=>{const counts={presente:0,ausente:0,justificada:0,incidencia:0,sin_fichaje:0};for(const item of list)counts[Object.hasOwn(counts,item.estado)?item.estado:'sin_fichaje']++;return {total:list.length,...counts,percent:pct(counts.presente,list.length)};};
+  return {activity,byKind:kinds.map(tipo=>({tipo,...stats(activity.filter(a=>a.event.tipo===tipo))})),overall:stats(activity)};
+ }
  let cache=null,inflight=null,revision=0;
  function invalidate(){revision++;cache=null;inflight=null;}
  async function snapshot(desde,hasta,{force=false}={}){
@@ -58,5 +64,5 @@
   finally{if(inflight?.promise===promise)inflight=null;}
  }
  if(typeof document!=='undefined')for(const name of ['agenda:refresh','jc:attendance-changed','banda:select'])document.addEventListener(name,invalidate);
- return {build,summarize,snapshot,invalidate,pct};
+ return {build,summarize,memberActivity,snapshot,invalidate,pct};
 });

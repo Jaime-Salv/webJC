@@ -1,0 +1,9 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const D=require('../js/admin-attendance-data.js');
+const event=(id,tipo,inicio,rows)=>({event:{id,tipo,inicio},rows});
+const row=(id,estado)=>({id,estado,acceso:id.startsWith('pin:')?'pin':'cuenta',respuesta:null});
+const records=[event('1','ensayo','2026-09-01T20:00Z',[row('cuenta:x','presente'),row('pin:x','ausente')]),event('2','ensayo','2026-09-08T20:00Z',[row('cuenta:x','sin_fichaje')]),event('3','actuacion','2026-09-10T20:00Z',[row('cuenta:x','justificada')]),event('4','extraordinario','2026-09-12T20:00Z',[row('cuenta:y','presente')])];
+test('Individual: solo convocatorias propias, tipos separados y orden reciente',()=>{const r=D.memberActivity(records,'cuenta:x');assert.equal(r.overall.total,3);assert.equal(r.overall.presente,1);assert.equal(r.overall.percent,33.3);assert.equal(r.overall.sin_fichaje,1);assert.equal(r.overall.ausente,0);assert.equal(r.overall.justificada,1);assert.equal(r.byKind[0].percent,50);assert.equal(r.byKind[2].percent,null);assert.equal(r.activity[0].event.id,'3');});
+test('Identidad PIN independiente y sin datos no muestra 0% ficticio',()=>{const r=D.memberActivity(records,'pin:x');assert.equal(r.overall.total,1);assert.equal(r.overall.ausente,1);assert.equal(D.memberActivity(records,'cuenta:unknown').overall.percent,null);});
+test('Totales individuales coinciden con el resumen común',()=>{const r=D.memberActivity(records,'cuenta:x'),s=D.summarize(records).filter(p=>p.id==='cuenta:x');assert.equal(r.overall.total,s.reduce((n,x)=>n+x.total,0));assert.equal(r.overall.presente,s.reduce((n,x)=>n+x.presentes,0));});

@@ -32,3 +32,8 @@
 - Ficha: regreso a Agenda y edición de publicación/archivo/directo visibles; justificaciones agrupadas con contador de pendientes.
 - Hoy incluye PIN y avisa explícitamente si no se ha podido consultar el PIN.
 - Nueva prueba de navegador con backend simulado y fixture ampliado para PIN y filtros/rangos. Pendiente ejecución real en Chromium.
+
+## Actividad individual de músicos
+- Directorio: botón Ver actividad con resumen, período, estadísticas por tipo, evolución mensual, historial filtrable y acceso al evento.
+- Reutiliza el cálculo común y no modifica datos. Las fichas manuales inactivas no tienen denominador histórico fiable; se indica expresamente.
+- Tres pruebas de cálculo individual; pendiente prueba visual y autenticada en preview.
