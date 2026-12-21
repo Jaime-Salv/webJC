@@ -500,35 +500,9 @@
             margin-top: 22px;
         }
 
-        .catalog-summary {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 16px;
-        }
 
-        .summary-box {
-            background: rgba(10,10,10,0.78);
-            border: 1px solid rgba(212,175,55,0.18);
-            border-radius: 16px;
-            padding: 24px;
-            text-align: center;
-        }
 
-        .summary-box span {
-            display: block;
-            color: #aaa;
-            text-transform: uppercase;
-            font-size: 0.7rem;
-            letter-spacing: 1px;
-            font-weight: 900;
-            margin-bottom: 9px;
-        }
 
-        .summary-box strong {
-            color: var(--color-oro);
-            font-size: 2rem;
-            font-weight: 900;
-        }
 
         .bloque-actuaciones-tipo { margin-top: 34px; }
 
@@ -786,7 +760,6 @@
                 flex-direction: column;
             }
             .quick-grid,
-            .catalog-summary { grid-template-columns: 1fr; }
             .recent-carousel .tarjeta-procesion-home { flex-basis: 82vw; }
             .recent-carousel .tarjeta-compartible { flex-basis: 82vw; }
             .btn-ciclo-completo { width: 100%; }
@@ -1006,34 +979,6 @@
         </div>
     </section>
 
-    <section class="page-shell section-block">
-        <div class="section-heading">
-            <div>
-                <h2>Resumen del catálogo</h2>
-                <p>Estado general del archivo musical conectado a Supabase.</p>
-            </div>
-
-            <a href="templates/catalogo.html" class="btn-secondary">Abrir catálogo</a>
-        </div>
-
-        <div class="catalog-summary">
-            <div class="summary-box">
-                <span>Marchas registradas</span>
-                <strong id="resumen-total-marchas">--</strong>
-            </div>
-
-            <div class="summary-box">
-                <span>Con audio interno</span>
-                <strong id="resumen-marchas-audio">--</strong>
-            </div>
-
-            <div class="summary-box">
-                <span>Con enlace externo</span>
-                <strong id="resumen-marchas-enlaces">--</strong>
-            </div>
-        </div>
-    </section>
-
     <section class="page-shell admin-access">
         <a href="templates/admin.html" id="link-admin-footer">Acceso administración</a>
     </section>
@@ -1046,7 +991,7 @@
 <script src="js/share.js"></script>
 <script src="js/pwa.js?v=4"></script>
 <script src="js/config.js"></script>
-<script src="js/hub.js?v=20261124b"></script>
+<script src="js/hub.js?v=20261221a"></script>
 <script src="js/recuerdos-home.js?v=1"></script>
 </body>
 </html>

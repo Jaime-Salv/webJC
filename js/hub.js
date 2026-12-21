@@ -1,6 +1,6 @@
 /* ============================================================
    HUB PRINCIPAL - PORTADA USUARIO JULIÁN CERDÁN
-   Auth, directo activo, última actuación, resumen y carruseles
+   Auth, directo activo, última actuación y carruseles
    ============================================================ */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -147,7 +147,6 @@ async function inicializarHub() {
     await Promise.all([
         verificarTelemetriaDirecto(),
         cargarUltimaActuacion(),
-        cargarResumenCatalogo(),
         cargarActuacionesRecientes(),
         cargarConciertosHome(),
         cargarProximasActuaciones(),
@@ -308,46 +307,6 @@ async function cargarUltimaActuacion() {
     } catch (error) {
         console.error('Error cargando última actuación:', error);
         contenedor.innerHTML = `<div class="empty-state">No se ha podido cargar la última actuación.</div>`;
-    }
-}
-
-async function cargarResumenCatalogo() {
-    const totalEl = document.getElementById('resumen-total-marchas');
-    const audioEl = document.getElementById('resumen-marchas-audio');
-    const enlacesEl = document.getElementById('resumen-marchas-enlaces');
-
-    if (!totalEl || !audioEl || !enlacesEl) {
-        return;
-    }
-
-    try {
-        const { data, error } = await clienteSupabase
-            .from('catalogo_marchas')
-            .select('url_audio, url_youtube, spotify_uri, url_patrimonio');
-
-        if (error) {
-            throw error;
-        }
-
-        const marchas = data || [];
-
-        const conAudio = marchas.filter((m) => campoRelleno(m.url_audio)).length;
-
-        const conEnlaceExterno = marchas.filter((m) => {
-            return campoRelleno(m.url_youtube) ||
-                   campoRelleno(m.spotify_uri) ||
-                   campoRelleno(m.url_patrimonio);
-        }).length;
-
-        totalEl.innerText = marchas.length;
-        audioEl.innerText = conAudio;
-        enlacesEl.innerText = conEnlaceExterno;
-
-    } catch (error) {
-        console.error('Error cargando resumen del catálogo:', error);
-        totalEl.innerText = '--';
-        audioEl.innerText = '--';
-        enlacesEl.innerText = '--';
     }
 }
 
