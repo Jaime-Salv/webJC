@@ -56,7 +56,7 @@ async function cargarDatosActuacion() {
 
         const { data: transData, error: transError } = await clienteSupabase
             .from('repertorio_transaccional')
-            .select('*')
+            .select('id_marcha,orden,fase,jc_hitos(etiqueta)')
             .eq('id_procesion', idProcesion)
             .order('orden', { ascending: true });
 
@@ -73,6 +73,7 @@ async function cargarDatosActuacion() {
 
             return {
                 ...marchaCatalogo,
+                destacado: (Array.isArray(trans.jc_hitos)?trans.jc_hitos[0]:trans.jc_hitos)?.etiqueta,
                 fase: trans.fase,
                 orden: trans.orden
             };
@@ -484,7 +485,13 @@ function renderizarTimeline(repertorio, pagina = 1) {
         resumen.textContent = `Mostrando ${desde}-${hasta} de ${repertorioTimelineActual.length} marchas.`;
     }
 
-    marchasPagina.forEach((marcha) => {
+    marchasPagina.forEach((marcha,offset) => {
+        if(!offset||marcha.fase!==marchasPagina[offset-1].fase){
+            const heading=document.createElement('h4');
+            heading.textContent=marcha.fase||'Recorrido';
+            heading.style.cssText='color:#d4af37;margin:20px 0 12px;font-size:1.05rem';
+            contenedor.append(heading);
+        }
 
         const item = document.createElement('div');
         item.className = 'timeline-item';
@@ -494,11 +501,11 @@ function renderizarTimeline(repertorio, pagina = 1) {
 
         const hora = document.createElement('div');
         hora.className = 't-hora';
-        hora.textContent = `Nº ${marcha.orden}`;
+        hora.textContent = `Nº ${inicio+offset+1}`;
 
         const fase = document.createElement('div');
         fase.className = 't-fase';
-        fase.textContent = marcha.fase || 'Itinerario';
+        fase.textContent = marcha.destacado ? '◆ '+marcha.destacado : marcha.fase || 'Itinerario';
 
         const titulo = document.createElement('h4');
         titulo.className = 't-titulo';
@@ -513,17 +520,18 @@ function renderizarTimeline(repertorio, pagina = 1) {
         info.appendChild(titulo);
         info.appendChild(autor);
 
-        if (marcha.dedicatoria) {
-            const dedicatoria = document.createElement('span');
-            dedicatoria.style.display = 'block';
-            dedicatoria.style.fontSize = '0.75rem';
-            dedicatoria.style.color = 'rgba(212, 175, 55, 0.8)';
-            dedicatoria.style.fontStyle = 'italic';
-            dedicatoria.style.marginTop = '3px';
-            dedicatoria.textContent = `Dedicada a: ${marcha.dedicatoria}`;
-            info.appendChild(dedicatoria);
+        const ficha=document.createElement('details'), resumenFicha=document.createElement('summary');
+        resumenFicha.textContent='Ficha de la marcha';
+        resumenFicha.style.cssText='cursor:pointer;padding:12px 0;color:#e4c87e';
+        ficha.append(resumenFicha);
+        const seg=Number(marcha.duracion_seg);
+        for(const valor of [marcha.ano&&'Año: '+marcha.ano,marcha.dedicatoria&&'Dedicada a: '+marcha.dedicatoria,
+            seg>0&&'Duración de referencia: '+Math.floor(seg/60)+':'+String(seg%60).padStart(2,'0'),marcha.ficha_historia]){
+            if(!valor)continue;
+            const par=document.createElement('p');par.textContent=valor;par.style.cssText='white-space:pre-line;overflow-wrap:anywhere;line-height:1.55;margin-bottom:8px';ficha.append(par);
         }
-
+        ficha.addEventListener('toggle',()=>{if(ficha.open)contenedor.querySelectorAll('details[open]').forEach(other=>{if(other!==ficha)other.open=false})});
+        info.append(ficha);
         const botonSpotify = document.createElement('a');
         botonSpotify.className = 'btn-spotify-analisis';
         botonSpotify.textContent = 'Spotify';
@@ -549,7 +557,7 @@ function renderizarTimeline(repertorio, pagina = 1) {
         acciones.appendChild(botonPatrimonio);
 
         item.appendChild(info);
-        item.appendChild(acciones);
+        ficha.appendChild(acciones);
 
         contenedor.appendChild(item);
     });

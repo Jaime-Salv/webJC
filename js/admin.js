@@ -400,6 +400,7 @@ function activarModoInyeccion() {
 
     const flotante = document.getElementById('btn-guardar-flotante');
     if (flotante) flotante.hidden = false;
+    window.jcRegistro?.activate();
     pintarMarchasPendientes();
     cargarHistorialTransaccional();
     actualizarEstadoDirectoAdmin();
@@ -860,7 +861,7 @@ function encolarMarchaPendiente(datos) {
     pendientes.push({
         ...datos,
         idLocal: datos.idLocal || (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`),
-        creadaEn: new Date().toISOString()
+        creadaEn: datos.creadaEn || new Date().toISOString()
     });
     guardarMarchasPendientes(pendientes);
 }
@@ -876,14 +877,14 @@ async function insertarMarchaPendiente(item) {
     if (existente) return;
     await cargarHistorialTransaccional();
     const marcha = await obtenerOCrearMarcha(item.idIntroducido, item.titulo, item.autor);
-    const { error } = await clienteSupabase.from('repertorio_transaccional').insert([{
+    const { error } = await clienteSupabase.rpc('jc_anotar_marcha', {momento: item.creadaEn || new Date().toISOString(), datos: {
         id_procesion: item.idProcesion,
         id_marcha: Number(marcha.id_marcha),
         numero_repertorio: item.numeroRepertorio || null,
         fase: item.fase,
         orden: contadorOrden,
         id_operacion_cliente: item.idLocal
-    }]);
+    }});
     if (error) {
         if (error.code === '23505') {
             const { data: confirmado } = await clienteSupabase.from('repertorio_transaccional')
@@ -930,6 +931,7 @@ async function sincronizarMarchasPendientes() {
 }
 
 async function inyectarMarcha() {
+    const momentoJC = new Date().toISOString();
     window.sincronizarEntradaDirecto?.();
     if (guardandoMarchaDirecto || eliminandoMarchaDirecto) return;
     if (!procesionActiva) {
@@ -995,15 +997,13 @@ async function inyectarMarcha() {
             }
 
         } else {
-            const { error } = await clienteSupabase
-                .from('repertorio_transaccional')
-                .insert([{
+            const { error } = await clienteSupabase.rpc('jc_anotar_marcha', {momento: momentoJC, datos: {
                     id_procesion: procesionActiva.id_procesion,
                     id_marcha: idMarcha,
                     fase: fase,
                     orden: contadorOrden,
                     id_operacion_cliente: idOperacion
-                }]);
+                }});
 
             if (error) {
                 throw error;
@@ -1023,7 +1023,7 @@ async function inyectarMarcha() {
                 titulo: tituloInput,
                 autor: document.getElementById('inp-autor-marcha')?.value.trim() || '',
                 fase,
-                idLocal: idOperacion
+                creadaEn: momentoJC, idLocal: idOperacion
             });
             limpiarFormularioMarcha();
             actualizarEstadoInyeccion('Sin cobertura: la marcha está guardada y se enviará automáticamente.', 'pendiente');
@@ -1086,6 +1086,7 @@ async function cargarHistorialTransaccional() {
         `;
     });
 
+    window.jcRegistro?.refresh();
     pintarAccesosMarchasRecientes(data);
     pintarMarchasPendientes();
 }
@@ -1610,6 +1611,8 @@ async function subirAudioMarcha(archivoAudio, marcha) {
 ------------------------------------------------------------ */
 
 async function finalizarEvento() {
+    if(window.jcGuardandoNumero)return alert('Espera al guardado de la marcha.');
+    if(window.jcRegistro?.blocked())return alert('Sincroniza primero el registro privado en Historial privado.');
     if (guardandoMarchaDirecto || sincronizandoMarchasPendientes || eliminandoMarchaDirecto) { alert('Espera a que termine el guardado o la sincronización antes de finalizar.'); return; }
     if (!procesionActiva) {
         return;
@@ -1621,7 +1624,7 @@ async function finalizarEvento() {
         document.getElementById('panel-marchas-pendientes')?.scrollIntoView({ behavior: 'smooth' });
         return;
     }
-    const confirmar = confirm(`¿Finalizar «${procesionActiva.hermandad}»? Se guardarán ${historialDirectoCache.length} marchas en el histórico y ya no podrás añadir más.`);
+    const confirmar = confirm(`¿Has marcado la recogida real? ¿Finalizar «${procesionActiva.hermandad}»? Se guardarán ${historialDirectoCache.length} marchas en el histórico y ya no podrás añadir más.`);
 
     if (!confirmar) {
         return;

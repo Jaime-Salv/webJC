@@ -265,7 +265,8 @@
                 </button>
             </div>
 
-            <div id="estado-inyeccion" class="estado-inyeccion" role="status" aria-live="polite">
+            <div class="jc-book" id="jc-controls" hidden><strong>Privado · <span id="jc-last"></span></strong><div id="jc-buttons"></div><button type="button" id="jc-undo">Deshacer último</button><small>Fin de tramo termina la actividad, sin cerrar el directo.</small></div>
+<div id="estado-inyeccion" class="estado-inyeccion" role="status" aria-live="polite">
                 Lista para añadir la siguiente marcha.
             </div>
             <button type="button" id="btn-guardar-flotante" class="btn-guardar-flotante" hidden>Añadir marcha</button>
@@ -297,9 +298,31 @@
             </div>
         </div>
                 </div>
-            </section>
-
-        <section class="admin-view banda" data-admin-view="banda">
+            <style>
+.jc-book{padding:14px;margin:12px 0;background:#171c25;color:#faf7ec;border:1px solid #736347;border-radius:14px;min-width:0;overflow-wrap:anywhere}
+.jc-book[hidden],.jc-book [hidden]{display:none!important}
+.jc-book :is(button,input,textarea,select){background:#262e39;color:#fff;border:1px solid #737981;border-radius:9px;padding:10px;font:inherit;min-height:46px;max-width:100%;margin:3px 0;cursor:pointer}
+.jc-book button:active{transform:scale(.97)}
+#jc-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}
+#jc-buttons button{padding:6px 2px;font-size:15px}
+#jc-buttons button:nth-child(2){background:#e2bf7b;color:#171c25;font-weight:bold}
+.jc-book summary{cursor:pointer;padding:12px 0;color:#ebc886}
+.jc-book small,#jc-stats{display:block;white-space:pre-line;font-size:14px;line-height:1.55}
+#jc-edit{margin:auto;width:min(380px,92vw);box-sizing:border-box}
+#jc-edit::backdrop{background:#000b}
+#jc-edit>*,#jc-list button{display:block;width:100%;box-sizing:border-box;text-align:left}
+#jc-track{position:relative;height:39px;background:#333c46;margin:12px 0}
+#jc-list{max-height:60vh;overflow:auto}
+</style>
+<div class="jc-book"><small id="jc-sync" role="status"></small><button type="button" id="jc-retry" hidden>Reintentar</button>
+<details id="jc-archive"><summary>Historial privado · Horas y análisis</summary>
+<select id="jc-select" aria-label="Procesión del historial"></select>
+<button type="button" id="jc-update">Actualizar</button>
+<div id="jc-error" role="alert"></div><p id="jc-stats"></p>
+<small>De izquierda a derecha · Verde: marcha · Oro: tambor · Gris: parada. Los huecos no indican descanso. Pulsa un registro para corregirlo.</small>
+<div id="jc-track"></div><div id="jc-list"></div></details></div>
+<dialog class="jc-book" id="jc-edit"></dialog></section>
+<section class="admin-view banda" data-admin-view="banda">
 <div class="admin-view-header"><div><span>Gestión interna</span><h1>Músicos y convocatorias</h1></div><p>Confirmaciones y presencia real, registradas por separado.</p></div>
 <p id="banda-status" class="notice" role="status" aria-live="polite" hidden></p>
 <div class="row between"><a class="button" href="musicos.html">Abrir portal músico</a><button type="button" class="primary" onclick="abrirNuevoConciertoDesdeBanda()">Crear concierto</button><button id="ba-refresh" type="button">Actualizar</button></div>
@@ -703,9 +726,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
     <script src="../js/config.js"></script>
-    <script src="../js/admin-repertorios.js?v=10"></script>
+    <script src="../js/admin-repertorios.js?v=11"></script>
     <script src="../js/admin-temporadas.js?v=20261124"></script>
-    <script src="../js/admin-repertorios-compat.js?v=6"></script>
+    <script src="../js/admin-repertorios-compat.js?v=7"></script>
     <script src="../js/admin-buscador-directo.js?v=2"></script>
     <script src="../js/banda-common.js?v=20261124b"></script>
 <script src="../js/vendor/qrcode-generator.js"></script>
@@ -715,7 +738,8 @@
 <script src="../js/admin-banda.js?v=gestion2-10"></script>
 <script src="../js/admin-agenda.js?v=gestion2-5"></script>
 <script src="../js/admin-fechas.js?v=2"></script>
-<script src="../js/admin.js?v=gestion2-6"></script>
+<script src="../js/admin.js?v=gestion2-7"></script>
+<script src="../js/jc-bitacora.js?v=1"></script>
 <script src="../js/admin-banda-layout.js?v=gestion2-1"></script>
 <!-- Excel se carga bajo demanda al exportar desde Estadísticas. -->
 <link rel="stylesheet" href="../css/admin-asistencia-analytics.css?v=2">

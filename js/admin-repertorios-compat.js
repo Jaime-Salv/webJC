@@ -189,8 +189,8 @@
             const tituloManual = document.getElementById('inp-titulo-marcha')?.value.trim() || '';
             const fase = document.getElementById('inp-fase-marcha')?.value;
             const cache = leerMapa();
-            const directo = leerDirecto();
-
+            const directo = procesionActiva;
+            if (window.jcEditandoNumero?.() || typeof ordenEnEdicion !== 'undefined' && ordenEnEdicion !== null) return alert('Necesitas conexión para editar.');
             if (valorNumero && (!Number.isInteger(numero) || numero <= 0)) {
                 alert('Introduce un número anual válido o déjalo vacío para escribir el título.');
                 return;
@@ -202,7 +202,7 @@
             }
 
             const relacion = valorNumero ? cache?.marchas?.find((item) => Number(item.numero_repertorio) === numero) : null;
-            if (valorNumero && !relacion) {
+            if (valorNumero && (!relacion || Number(cache?.temporada)!==Number(directo?.fecha?.slice(0,4)))) {
                 alert(`El número ${numeroVisible(numero)} no está disponible en la copia offline del repertorio.`);
                 return;
             }

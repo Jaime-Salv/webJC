@@ -575,6 +575,7 @@
     }
 
     function capturarComportamientoDirecto() {
+        window.jcEditandoNumero = () => ordenEdicionDirecto !== null;
         const originalIniciar = window.iniciarNuevaProcesion;
         const originalInyectar = window.inyectarMarcha;
         const originalPreparar = window.prepararEdicion;
@@ -669,7 +670,9 @@
             const numero = document.getElementById('inp-id-marcha')?.value.trim();
             // El alta sin número conserva también la cola local del directo sin cobertura.
             if (!numero && ordenEdicionDirecto === null) return originalInyectar();
-            return inyectarMarchaPorNumeroAnual();
+            if (window.jcGuardandoNumero || guardandoMarchaDirecto || sincronizandoMarchasPendientes) return;
+            window.jcGuardandoNumero=true;
+            return inyectarMarchaPorNumeroAnual().finally(()=>{window.jcGuardandoNumero=false;});
         };
 
         if (originalPreparar && typeof originalPreparar !== 'function') {
@@ -707,6 +710,7 @@
     }
 
     async function inyectarMarchaPorNumeroAnual() {
+    const momentoJC = new Date().toISOString();
         if (eliminandoMarchaDirecto) return;
         window.sincronizarEntradaDirecto?.();
         const valorNumero = document.getElementById('inp-id-marcha')?.value.trim() || '';
@@ -802,16 +806,14 @@
                     .limit(1);
                 if (errorOrden) throw errorOrden;
                 const orden = (ultimo?.[0]?.orden || 0) + 1;
-                const { error } = await clienteSupabase
-                    .from('repertorio_transaccional')
-                    .insert([{
+                const { error } = await clienteSupabase.rpc('jc_anotar_marcha', {momento: momentoJC, datos: {
                         id_procesion: procesion.id_procesion,
                         id_marcha: Number(marcha.id_marcha),
                         numero_repertorio: numero,
                         fase,
                         orden,
                         id_operacion_cliente: idOperacion
-                    }]);
+                    }});
                 if (error) throw error;
             }
 
@@ -842,7 +844,7 @@
                     numeroRepertorio: numero,
                     titulo: relacion.catalogo_marchas?.titulo || tituloManual,
                     fase,
-                    idLocal: idOperacion
+                    creadaEn: momentoJC, idLocal: idOperacion
                 });
                 document.getElementById('inp-id-marcha').value = '';
                 document.getElementById('inp-titulo-marcha').value = '';
