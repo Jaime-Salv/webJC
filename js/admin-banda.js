@@ -27,9 +27,72 @@
   [events,members,profiles,extras]=await Promise.all([B.query('banda_eventos',q=>q.order('inicio')),B.query('banda_fichas'),B.query('perfiles',q=>q.order('username')),B.query('banda_detalles')]);
   const [finales,conciertosArchivados]=await Promise.all([B.query('maestro_procesiones',q=>q.eq('estado','Finalizada').order('fecha',{ascending:false})),B.query('conciertos',q=>q.eq('archivado',true))]);
    events.forEach(e=>{e.finalizado=conciertosArchivados.some(c=>e.concierto_id&&String(c.id_concierto)===String(e.concierto_id))||finales.some(p=>(e.procesion_id&&String(p.id_procesion)===String(e.procesion_id))||(e.concierto_id&&String(p.concierto_id)===String(e.concierto_id)));e.extra=extras.find(d=>d.evento_id===e.id)||{};e.convocatoria=e.extra.convocatoria||e.inicio;});
-  let manualError=false;try{manualMembers=await pinRpc('listar');renderManualMembers();}catch(err){manualError=true;console.warn('Fichas manuales:',err);}renderDirectory(manualError);paintEvents();document.dispatchEvent(new CustomEvent('jc:dashboard',{detail:{events:events.map(({id,titulo,tipo,inicio,fin,estado,finalizado,lugar,convocatoria})=>({id,titulo,tipo,inicio,fin,estado,finalizado,lugar,convocatoria})),registered:profiles.filter(p=>p.es_musico===true||p.rol==='musico').length,manual:manualError?null:manualMembers.filter(m=>m.activo).length}}));const stats=document.getElementById('jc-admin-quick-stats');if(stats){const upcoming=events.filter(e=>e.estado!=='cancelado'&&Date.parse(e.fin)>Date.now());stats.innerHTML=[['Próximas actividades',upcoming.length],['Ensayos',upcoming.filter(e=>e.tipo==='ensayo').length],['Otras convocatorias',upcoming.filter(e=>e.tipo!=='ensayo').length]].map(([label,n])=>`<div class="jc-admin-stat"><strong>${n}</strong><span>${label}</span></div>`).join('');}if(selected)await details(selected);
+  let manualError=false;try{manualMembers=await pinRpc('listar');renderManualMembers();}catch(err){manualError=true;console.warn('Fichas manuales:',err);}renderDirectory(manualError);paintEvents();recentCards();document.dispatchEvent(new CustomEvent('jc:dashboard',{detail:{events:events.map(({id,titulo,tipo,inicio,fin,estado,finalizado,lugar,convocatoria})=>({id,titulo,tipo,inicio,fin,estado,finalizado,lugar,convocatoria})),registered:profiles.filter(p=>p.es_musico===true||p.rol==='musico').length,manual:manualError?null:manualMembers.filter(m=>m.activo).length}}));const stats=document.getElementById('jc-admin-quick-stats');if(stats){const upcoming=events.filter(e=>e.estado!=='cancelado'&&Date.parse(e.fin)>Date.now());stats.innerHTML=[['Próximas actividades',upcoming.length],['Ensayos',upcoming.filter(e=>e.tipo==='ensayo').length],['Otras convocatorias',upcoming.filter(e=>e.tipo!=='ensayo').length]].map(([label,n])=>`<div class="jc-admin-stat"><strong>${n}</strong><span>${label}</span></div>`).join('');}if(selected)await details(selected);
  }
  let eventLimit=25;
+ function recentCards(){
+  const grid=$('ba-events').closest('.grid');
+  if(!$('jc-roll')){
+   grid.before(document.createElement('details'));
+   const tools=grid.previousElementSibling;
+   tools.id='jc-roll-tools';
+   tools.innerHTML='<summary>Gestionar convocatorias, QR y correcciones</summary>';
+   tools.append($('bp-today').closest('section.panel'),grid);
+   tools.insertAdjacentHTML('afterend','<section id="jc-roll"><h3>Últimos 20 eventos</h3><div></div></section>');
+   document.addEventListener('jc:attendance-changed',recentCards);
+  }
+  const host=$('jc-roll').lastElementChild;
+  const recent=events.filter(e=>e.estado==='publicado'&&Date.parse(e.inicio)<=Date.now())
+   .sort((a,b)=>Date.parse(b.inicio)-Date.parse(a.inicio)).slice(0,20);
+  const markup=recent.map(e=>`<details data-roll="${E(e.id)}"><summary><span><small>${E(B.fecha(e.inicio))} · ${e.tipo==='ensayo'?'Ensayo':e.tipo==='extraordinario'?'Evento interno':'Actuación'}</small><strong>${E(e.titulo)}</strong></span></summary><div aria-live="polite"></div></details>`).join('')||'<p class="muted">Todavía no hay eventos celebrados.</p>';
+  if(host.dataset.markup===markup){
+   for(const card of host.querySelectorAll('details[open]'))showPresent(card);
+   return;
+  }
+  const open=new Set([...host.querySelectorAll('details[open]')].map(c=>c.dataset.roll));
+  host.dataset.markup=markup;
+  host.innerHTML=markup;
+  for(const card of host.querySelectorAll('details')){
+   card.ontoggle=()=>{if(card.open)showPresent(card);};
+   card.open=open.has(card.dataset.roll);
+  }
+ }
+ async function showPresent(card){
+  const id=card.dataset.roll,body=card.lastElementChild,request=Symbol();
+  card.request=request;
+  if(!body.children.length)body.textContent='Consultando fichajes…';
+  try{
+   const [registered,pins]=await Promise.all([
+    B.query('banda_asistencias',q=>q.eq('evento_id',id).eq('estado','presente')),
+    pinRpc('asistencias',{evento_id:id})
+   ]);
+   if(card.request!==request||!card.isConnected)return;
+   const groups=new Map(),seen=new Set();
+   function add(key,label,raw){
+    if(seen.has(key))return;
+    seen.add(key);
+    const value=raw?.trim()||'Sin instrumento';
+    const group=INSTRUMENTOS.find(i=>normalizeEvent(i)===normalizeEvent(value))||value;
+    if(!groups.has(group))groups.set(group,[]);
+    groups.get(group).push(label||'Sin nombre');
+   }
+   for(const a of registered)if(a.estado==='presente')add('u'+a.usuario_id,name(a.usuario_id),instrument(a.usuario_id));
+   for(const a of pins)if(a.estado==='presente'){
+    const m=manualMembers.find(m=>m.id===a.musico_id);
+    if(!m)throw Error('Ficha PIN no disponible');
+    add('p'+m.id,m.nombre,m.instrumento);
+   }
+   const rank=i=>i==='Sin instrumento'?Infinity:INSTRUMENTOS.includes(i)?INSTRUMENTOS.indexOf(i):100;
+   const compare=(a,b)=>a.localeCompare(b,'es',{sensitivity:'base'});
+   const blocks=[...groups].sort(([a],[b])=>rank(a)-rank(b)||compare(a,b)).map(([i,names])=>
+    `<section><h4>${E(i)} · ${names.length}</h4><ul>${names.sort(compare).map(n=>'<li>'+E(n)+'</li>').join('')}</ul></section>`);
+   body.innerHTML=seen.size?`<b>${seen.size} ${seen.size===1?'asistente':'asistentes'}</b>`+blocks.join(''):'<p>Sin asistencias registradas.</p>';
+  }catch(err){
+   if(card.request!==request)return;
+   body.innerHTML='<p>No se pudo consultar la lista completa.</p><button type="button">Reintentar</button>';
+   body.lastElementChild.onclick=()=>showPresent(card);
+  }
+ }
  const normalizeEvent=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  function paintEvents() {
   const q=normalizeEvent($('jc-event-search')?.value.trim());
@@ -186,8 +249,8 @@
   $('ba-create-extra').onclick=()=>edit(null);
   $('ba-refresh').onclick=()=>run(load);const resetEvents=()=>{eventLimit=25;paintEvents();};$('ba-filter').onchange=resetEvents;$('ba-kind').onchange=resetEvents;$('jc-event-search')?.addEventListener('input',resetEvents);
   $('ba-events').onclick=e=>{if(e.target.closest('#jc-events-more')){eventLimit+=25;paintEvents();return;}const b=e.target.closest('[data-select],[data-qr]');if(!b)return;run(async()=>{b.disabled=true;try{const id=b.dataset.qr||b.dataset.select;await details(id);if(b.dataset.qr)await openQr(id);else $('ba-detail').scrollIntoView({behavior:'smooth',block:'start'});}finally{if(b.isConnected)b.disabled=false;}});};
-  document.addEventListener('banda:select',e=>run(async()=>{await ensureLoaded();await details(e.detail);$('ba-detail').scrollIntoView({behavior:'smooth',block:'start'});}));
-  document.addEventListener('banda:qr-evento',e=>run(async()=>{await ensureLoaded();await details(e.detail);await openQr(e.detail);}));
+  document.addEventListener('banda:select',e=>run(async()=>{await ensureLoaded();$("jc-roll-tools").open=true;await details(e.detail);$('ba-detail').scrollIntoView({behavior:'smooth',block:'start'});}));
+  document.addEventListener('banda:qr-evento',e=>run(async()=>{await ensureLoaded();$("jc-roll-tools").open=true;await details(e.detail);await openQr(e.detail);}));
   document.addEventListener('banda:qr-publicacion',e=>run(async()=>{document.querySelector('[data-admin-target="banda"]').click();await load();const ev=events.find(x=>e.detail.concierto_id?String(x.concierto_id)===String(e.detail.concierto_id):String(x.procesion_id)===String(e.detail.procesion_id));if(!ev)throw Error('Publica primero la actuación con fecha, inicio, fin y lugar para generar su convocatoria y QR de asistencia.');await details(ev.id);await openQr(ev.id);}));
   $('ba-form').onsubmit=e=>{e.preventDefault();run(async()=>{const b=e.submitter;b.disabled=true;try{const data=Object.fromEntries(new FormData(e.target));data.tipo=events.find(ev=>ev.id===data.id)?.tipo||'extraordinario';for(const k of ['inicio','fin','limite_respuesta'])data[k]=B.madridISO(data[k]);const r=await B.rpc('evento',data);selected=r.id;$('ba-editor').hidden=true;if(data.tipo==='extraordinario'){$('ba-kind').value='extraordinario';$('ba-filter').value='upcoming';}await load();document.dispatchEvent(new Event('agenda:refresh'));B.notice('Convocatoria guardada.');}finally{b.disabled=false;}});};
   $('ba-detail').onclick=e=>run(async()=>{const b=e.target.closest('button');if(!b)return;

@@ -17,6 +17,20 @@
 <link rel="stylesheet" href="../css/admin-audit-2.css?v=20261124">
 <link rel="stylesheet" href="../css/admin-refresh.css?v=2">
     <link rel="stylesheet" href="../css/admin-gestion-v2.css?v=gestion2-8">
+<style>
+#jc-roll-tools>summary,#jc-roll summary{cursor:pointer;padding:15px 18px;font-weight:600}
+#jc-roll-tools>summary{color:inherit;text-decoration:underline;text-underline-offset:4px}
+#jc-roll details{background:white;color:#243345;border:1px solid #dce2e7;border-radius:14px;margin:10px 0;overflow-wrap:anywhere}
+#jc-roll details[open]{border-color:#ad8942}
+#jc-roll summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none}
+#jc-roll summary::-webkit-details-marker{display:none}
+#jc-roll summary:after{content:'+';font-size:22px;color:#846221}
+#jc-roll details[open] summary:after{content:'−'}
+#jc-roll summary small{display:block;color:#566576;margin-bottom:5px;font-weight:500}
+#jc-roll details>div{border-top:1px solid #e6e9ec;padding:16px 18px}
+#jc-roll h4{margin:18px 0 6px;color:#78591e}
+#jc-roll ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:6px 16px;list-style:none;padding:0;margin:0}
+</style>
 </head>
 
 <body>
@@ -698,7 +712,7 @@
 <script src="../js/admin-attendance-data.js?v=2"></script>
 <script src="../js/admin-member-activity.js?v=1"></script>
     <script src="../js/banda-portal.js?v=gestion2-7"></script>
-<script src="../js/admin-banda.js?v=gestion2-9"></script>
+<script src="../js/admin-banda.js?v=gestion2-10"></script>
 <script src="../js/admin-agenda.js?v=gestion2-5"></script>
 <script src="../js/admin-fechas.js?v=2"></script>
 <script src="../js/admin.js?v=gestion2-6"></script>
