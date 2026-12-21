@@ -2,7 +2,7 @@
  const B=JCBanda,E=B.escape;
  let manualMembers=[],manualAttendance=[];let events=[],members=[],profiles=[],extras=[],responses=[],attendance=[],roster=[],selected=null,manualUser=null,qrEvent=null,qrTimer=null,qrDeadline=0,qrBusy=false;
  const $=id=>document.getElementById(id);
- const INSTRUMENTOS=Object.freeze(["Flauta","Oboe","Fagot","Clarinete","Requinto","Saxofón","Saxofón alto","Saxofón tenor","Saxofón barítono","Trompeta","Trompeta/Fliscorno","Trompa","Trombón","Bombardino","Tuba","Percusión","Tambor"]);
+ const INSTRUMENTOS=Object.freeze(["Flauta","Oboe","Fagot","Clarinete","Requinto","Saxofón","Saxofón alto","Saxofón tenor","Saxofón barítono","Trompeta","Trompeta/Fliscorno","Corneta","Trompa","Trombón","Bombardino","Tuba","Percusión","Tambor"]);
  function setInstrument(select,value){
   const actual=String(value||'').trim();
   const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
