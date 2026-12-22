@@ -1,0 +1,56 @@
+name: Copia diaria webJC
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *'
+permissions: {}
+concurrency:
+  group: webjc-backup
+  cancel-in-progress: false
+jobs:
+  copia:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Exportar y comprobar PostgreSQL
+        shell: bash
+        env:
+          DB_URL: ${{ secrets.WEBJC_DB_URL }}
+          KEY: ${{ secrets.WEBJC_BACKUP_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [[ -z "$DB_URL" || ${#KEY} -lt 32 ]]; then
+            echo "::error::Faltan WEBJC_DB_URL o WEBJC_BACKUP_KEY (mínimo 32 caracteres)"
+            exit 1
+          fi
+          cd "$RUNNER_TEMP"
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          export GNUPGHOME="$work/gnupg"
+          mkdir -m700 "$GNUPGHOME"
+          docker pull postgres:18 >/dev/null
+          docker run --rm -e DB_URL -e PGSSLMODE=require -e PGCONNECT_TIMEOUT=30 postgres:18 \
+            sh -ec 'exec pg_dump --dbname="$DB_URL" --no-password -Fc --no-owner --no-acl --schema=public --schema=jc_private --strict-names --lock-wait-timeout=30s' \
+            > "$work/db.dump" 2>"$work/error" || { echo "::error::Falló pg_dump. Revisar conexión, SSL y permisos."; exit 1; }
+          unset DB_URL
+          docker run --rm -i postgres:18 pg_restore --list < "$work/db.dump" > "$work/list"
+          for table in banda_asistencias banda_asistencias_manuales maestro_procesiones repertorio_transaccional; do
+            grep -Fq " TABLE DATA public $table " "$work/list" || exit 1
+          done
+          docker run --rm -i postgres:18 pg_restore --file=/dev/null < "$work/db.dump"
+          out="webJC-$(date -u +%F)-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.dump.gpg"
+          printf '%s\n' "$KEY" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --output "$out" "$work/db.dump"
+          printf '%s\n' "$KEY" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --decrypt "$out" | cmp - "$work/db.dump"
+          sha256sum "$out" > "$out.sha256"
+      - name: Conservar solo la copia cifrada y su suma de verificación
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: webJC-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/webJC-*.dump.gpg
+            ${{ runner.temp }}/webJC-*.dump.gpg.sha256
+          retention-days: 30
+          if-no-files-found: error
+          compression-level: 0
