@@ -581,7 +581,7 @@
                     </div>
 
                     <label style="font-size:0.65rem; color:#888; text-transform:uppercase; display:block; margin-bottom:6px;">
-                        Estado
+                        Visibilidad del concierto
                     </label>
                     <select id="concierto-estado" class="input-admin">
                         <option value="Publicado" selected>Publicado · Anunciar próximo concierto</option>
@@ -600,7 +600,7 @@
                         </button>
 
                         <button type="button" class="btn-secundario" onclick="abrirProgramaConciertoAdmin()">
-                            Ver programa
+                            Ver página pública
                         </button>
 
                         <button type="button" class="btn-secundario" onclick="copiarEnlaceConciertoAdmin()">
@@ -608,7 +608,7 @@
                         </button>
 
                         <button type="button" class="btn-secundario" onclick="generarQRConciertoAdmin()">
-                            QR del programa público
+                            QR del concierto
                         </button>
                     </div>
 
@@ -630,8 +630,12 @@
                         Programa de obras
                     </h4>
 
+                    <div class="admin-actions-row" style="flex-wrap:wrap;">
+                        <p id="estado-programa-concierto-admin" aria-live="polite" style="color:#aaa; font-size:0.85rem; width:100%;">Programa oculto por defecto.</p>
+                        <button id="alternar-programa-concierto-admin" type="button" class="btn-send" onclick="alternarProgramaConciertoAdmin()" disabled>Publicar programa</button>
+                    </div>
                     <p style="color:#aaa; font-size:0.85rem;">
-                        Primero guarda o selecciona un concierto. Después añade las obras en el orden en el que se interpretarán.
+                        Añade las obras en privado. Pulsa «Publicar programa» cuando quieras mostrarlas en el mismo enlace y QR del concierto.
                     </p>
 
                     <label style="font-size:0.65rem; color:#888; text-transform:uppercase; display:block; margin-bottom:6px;">
@@ -737,7 +741,7 @@
 <script src="../js/admin-banda.js?v=20261222transicion"></script>
 <script src="../js/admin-agenda.js?v=gestion2-6"></script>
 <script src="../js/admin-fechas.js?v=2"></script>
-<script src="../js/admin.js?v=20261222transicion"></script>
+<script src="../js/admin.js?v=20261222programa"></script>
 <script src="../js/jc-bitacora.js?v=2"></script>
 <script src="../js/admin-banda-layout.js?v=gestion2-1"></script>
 <!-- Excel se carga bajo demanda al exportar desde Estadísticas. -->

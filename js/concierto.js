@@ -33,38 +33,35 @@ async function cargarConcierto() {
             throw errorConcierto;
         }
 
-        if (!concierto) {
+        if (!concierto || concierto.estado !== 'Publicado') {
             renderizarError('El concierto no existe o todavía no está publicado.');
             return;
         }
 
-        const { data: obras, error: errorObras } = await clienteSupabase
-            .from('concierto_obras')
-            .select('*')
-            .eq('id_concierto', idConcierto)
-            .order('orden', { ascending: true });
-
-        if (errorObras) {
-            throw errorObras;
+        // Incluso con una sesión administrativa, esta es la vista pública.
+        let obras = [];
+        let falloPrograma = false;
+        if (concierto.programa_publicado === true) {
+            const respuesta = await clienteSupabase
+                .from('concierto_obras')
+                .select('*')
+                .eq('id_concierto', idConcierto)
+                .order('orden', { ascending: true });
+            falloPrograma = Boolean(respuesta.error);
+            if (falloPrograma) console.error('Error cargando programa:', respuesta.error);
+            else obras = respuesta.data || [];
         }
 
-        // El anuncio puede ser público antes de que exista un programa.
-        // No abrir la página del programa a visitantes mientras no tenga obras.
-        if (concierto.estado !== 'Publicado' || !(obras || []).length) {
-            renderizarError('El programa de este concierto todavía no está disponible.');
-            return;
-        }
-
-        renderizarConcierto(concierto, obras || []);
+        renderizarConcierto(concierto, obras, falloPrograma);
 
 
     } catch (error) {
         console.error('Error cargando concierto:', error);
-        renderizarError('No se ha podido cargar el programa del concierto.');
+        renderizarError('No se ha podido cargar el concierto.');
     }
 }
 
-function renderizarConcierto(concierto, obras) {
+function renderizarConcierto(concierto, obras, falloPrograma = false) {
     const contenedor = document.getElementById('contenido-concierto');
 
     if (!contenedor) {
@@ -87,7 +84,8 @@ function renderizarConcierto(concierto, obras) {
 
     const descripcion = campoRelleno(concierto.descripcion)
         ? concierto.descripcion
-        : 'Programa de concierto publicado por la Banda de Música Julián Cerdán.';
+        : 'Concierto de la Banda de Música Julián Cerdán.';
+    const hayPrograma = concierto.programa_publicado === true && obras.length > 0;
 
     contenedor.innerHTML = `
         <section class="page-shell hero-concierto">
@@ -96,7 +94,7 @@ function renderizarConcierto(concierto, obras) {
             </div>
 
             <article class="concierto-info">
-                <div class="eyebrow">Programa digital</div>
+                <div class="eyebrow">${hayPrograma ? 'Programa digital' : 'Concierto'}</div>
 
                 <h1>${escaparHTML(concierto.titulo || 'Concierto')}</h1>
 
@@ -109,7 +107,7 @@ function renderizarConcierto(concierto, obras) {
                 <p class="descripcion-concierto">${escaparHTML(descripcion)}</p>
 
                 <div class="acciones-concierto">
-                    <a href="#programa" class="btn-primary">Ver programa</a>
+                    ${hayPrograma ? '<a href="#programa" class="btn-primary">Ver programa</a>' : ''}
                     <button type="button" class="btn-secondary" onclick="compartirConcierto()">Compartir</button>
                     <button type="button" class="btn-secondary" onclick="copiarEnlaceConcierto()">Copiar enlace</button>
                 </div>
@@ -123,7 +121,7 @@ function renderizarConcierto(concierto, obras) {
             </div>
 
             <div class="programa-lista">
-                ${renderizarObras(obras)}
+                ${hayPrograma ? renderizarObras(obras) : `<div class="empty-state">${falloPrograma ? 'No se ha podido cargar el programa. Actualiza la página para volver a intentarlo.' : 'El programa musical se publicará poco antes del concierto en este mismo enlace.'}</div>`}
             </div>
         </section>
     `;
@@ -196,13 +194,13 @@ function renderizarObra(obra) {
 }
 
 function compartirConcierto() {
-    const titulo = document.querySelector('.concierto-info h1')?.textContent?.trim() || 'Programa de concierto';
+    const titulo = document.querySelector('.concierto-info h1')?.textContent?.trim() || 'Concierto';
     const url = obtenerUrlCanonicaConcierto();
 
     abrirCompartir({
         titulo,
         url,
-        texto: `🎼 Mira este programa de concierto de la Banda de Música Julián Cerdán:\n\n${titulo}`
+        texto: `🎼 Descubre este concierto de la Banda de Música Julián Cerdán:\n\n${titulo}`
     });
 }
 

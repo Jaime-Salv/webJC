@@ -1751,6 +1751,7 @@ function abrirNuevoConciertoDesdeBanda() {
 function nuevoConciertoAdmin() {
     setValorAdmin('concierto-fin-hora', '');
     conciertoAdminActual = null;
+    pintarEstadoProgramaConciertoAdmin();
 
     const campos = [
         'concierto-id',
@@ -1825,6 +1826,7 @@ function pintarConciertoAdmin(concierto) {
     setValorAdmin('concierto-estado', concierto.estado || 'Borrador');
     setValorAdmin('concierto-descripcion', concierto.descripcion || '');
 
+    pintarEstadoProgramaConciertoAdmin();
     const estadoTexto = document.getElementById('estado-concierto-admin');
 
     if (estadoTexto) {
@@ -1904,7 +1906,7 @@ async function guardarConciertoAdmin() {
         } else {
             const respuesta = await clienteSupabase
                 .from('conciertos')
-                .insert([datosGuardar])
+                .insert([{ ...datosGuardar, programa_publicado: false }])
                 .select()
                 .single();
 
@@ -1918,11 +1920,6 @@ async function guardarConciertoAdmin() {
 
         conciertoAdminActual = data;
 
-        if (estadoTexto) {
-            estadoTexto.style.color = '#27ae60';
-            estadoTexto.textContent = estado === 'Publicado' ? 'Concierto anunciado en próximas actuaciones y convocado a los músicos. El programa solo será visible cuando añadas obras.' : 'Concierto guardado sin anunciar. Selecciona Publicado para mostrarlo en próximas actuaciones.';
-        }
-
         await cargarConciertosAdmin();
         document.dispatchEvent(new Event('agenda:refresh'));
 
@@ -1933,6 +1930,12 @@ async function guardarConciertoAdmin() {
 
         pintarConciertoAdmin(conciertoAdminActual);
         await cargarObrasConciertoAdmin();
+        if (estadoTexto) {
+            estadoTexto.style.color = '#27ae60';
+            estadoTexto.textContent = estado === 'Publicado'
+                ? 'Concierto anunciado. ' + (data.programa_publicado ? 'Programa público.' : 'El programa queda privado hasta que pulses «Publicar programa».')
+                : 'Concierto guardado sin anunciar.';
+        }
 
         const inputCartelArchivo = document.getElementById('concierto-cartel-archivo');
         if (inputCartelArchivo) {
@@ -1951,6 +1954,57 @@ async function guardarConciertoAdmin() {
     }
 }
 
+// Independiente del estado del anuncio; las obras solo salen a la web al publicar el programa.
+let obrasProgramaConciertoAdmin = null;
+let cambiandoProgramaConciertoAdmin = false;
+function pintarEstadoProgramaConciertoAdmin(numeroObras = null) {
+    obrasProgramaConciertoAdmin = numeroObras;
+    const c = conciertoAdminActual;
+    const texto = document.getElementById('estado-programa-concierto-admin');
+    const btn = document.getElementById('alternar-programa-concierto-admin');
+    if (!texto || !btn) return;
+    const visible = c?.programa_publicado === true;
+    const anunciado = c?.estado === 'Publicado';
+    texto.textContent = !c?.id_concierto ? 'Programa oculto por defecto. Guarda el concierto para empezar.'
+        : visible ? (anunciado ? 'Programa público · Las obras se ven en el enlace del concierto.' : 'Programa autorizado · Solo será visible si publicas el concierto.')
+        : 'Programa oculto · Puedes preparar todas las obras sin mostrarlas al público.';
+    btn.textContent = visible ? 'Ocultar programa' : 'Publicar programa';
+    btn.disabled = cambiandoProgramaConciertoAdmin || !c?.id_concierto ||
+        (!visible && (!anunciado || !(numeroObras > 0)));
+    if (!visible && c?.id_concierto && !anunciado) texto.textContent += ' Publica primero el anuncio.';
+    else if (!visible && anunciado && numeroObras === 0) texto.textContent += ' Añade al menos una obra para publicarlo.';
+}
+
+async function alternarProgramaConciertoAdmin() {
+    const c = conciertoAdminActual;
+    if (!c?.id_concierto || cambiandoProgramaConciertoAdmin) return;
+    const visible = c.programa_publicado !== true;
+    if (visible && (c.estado !== 'Publicado' || !(obrasProgramaConciertoAdmin > 0))) {
+        alert('Publica primero el concierto y añade al menos una obra al programa.');
+        return;
+    }
+    if (!confirm(visible ? '¿Publicar el repertorio? Las obras se mostrarán al público en el enlace y QR del concierto.' : '¿Ocultar el repertorio? El anuncio seguirá visible y no se borrará ninguna obra.')) return;
+    const id = c.id_concierto;
+    cambiandoProgramaConciertoAdmin = true;
+    pintarEstadoProgramaConciertoAdmin(obrasProgramaConciertoAdmin);
+    try {
+        const { data, error } = await clienteSupabase.from('conciertos')
+            .update({ programa_publicado: visible })
+            .eq('id_concierto', id).select('*').single();
+        if (error) throw error;
+        conciertosAdminCache = conciertosAdminCache.map(x => String(x.id_concierto) === String(id) ? data : x);
+        if (String(conciertoAdminActual?.id_concierto) === String(id)) {
+            conciertoAdminActual = data;
+        }
+    } catch (error) {
+        console.error('Error cambiando visibilidad del programa:', error);
+        alert('No se ha podido cambiar la visibilidad del programa. Comprueba la conexión e inténtalo de nuevo.');
+    } finally {
+        cambiandoProgramaConciertoAdmin = false;
+        pintarEstadoProgramaConciertoAdmin(obrasProgramaConciertoAdmin);
+    }
+}
+
 async function cargarObrasConciertoAdmin() {
     const lista = document.getElementById('lista-obras-concierto-admin');
 
@@ -1963,14 +2017,17 @@ async function cargarObrasConciertoAdmin() {
         return;
     }
 
+    const id = conciertoAdminActual.id_concierto;
+    pintarEstadoProgramaConciertoAdmin();
     lista.innerHTML = `<p style="color:#888;">Cargando obras...</p>`;
 
     const { data, error } = await clienteSupabase
         .from('concierto_obras')
         .select('*')
-        .eq('id_concierto', conciertoAdminActual.id_concierto)
+        .eq('id_concierto', id)
         .order('orden', { ascending: true });
 
+    if (String(conciertoAdminActual?.id_concierto) !== String(id)) return;
     if (error) {
         console.error('Error cargando obras:', error);
         lista.innerHTML = `<p style="color:#ff7070;">No se han podido cargar las obras.</p>`;
@@ -1978,6 +2035,7 @@ async function cargarObrasConciertoAdmin() {
     }
 
     const obras = data || [];
+    pintarEstadoProgramaConciertoAdmin(obras.length);
 
     if (obras.length === 0) {
         lista.innerHTML = `<p style="color:#888;">Este concierto todavía no tiene obras añadidas.</p>`;

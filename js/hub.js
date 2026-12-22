@@ -245,7 +245,7 @@ async function cargarUltimaActuacion() {
         if(errorConciertos)throw errorConciertos;
         const concierto=(conciertos||[]).find(c=>aniosAbiertos.has(Number(c.fecha?.slice(0,4))));
         if(concierto&&(!procesion||String(concierto.fecha+(concierto.hora||'')).localeCompare(String(procesion.fecha+(procesion.hora||'')))>=0)){
-          contenedor.innerHTML=`<article class="latest-card"><div class="latest-image" style="background-image:url('${escaparAtributo(concierto.cartel_url||'img/foto-dashboard.jpg')}')"></div><div class="latest-content"><div class="latest-meta">${escaparHTML(formatearFecha(concierto.fecha))} · Concierto</div><h3>${escaparHTML(concierto.titulo)}</h3><p>${escaparHTML([concierto.lugar,concierto.localidad].filter(Boolean).join(' · '))}</p><div class="hero-actions"><a class="btn-primary" href="templates/concierto.html?id=${encodeURIComponent(concierto.id_concierto)}">Ver programa</a><a class="btn-secondary" href="#actuaciones">Más actuaciones</a></div></div></article>`;
+          contenedor.innerHTML=`<article class="latest-card"><div class="latest-image" style="background-image:url('${escaparAtributo(concierto.cartel_url||'img/foto-dashboard.jpg')}')"></div><div class="latest-content"><div class="latest-meta">${escaparHTML(formatearFecha(concierto.fecha))} · Concierto</div><h3>${escaparHTML(concierto.titulo)}</h3><p>${escaparHTML([concierto.lugar,concierto.localidad].filter(Boolean).join(' · '))}</p><div class="hero-actions"><a class="btn-primary" href="templates/concierto.html?id=${encodeURIComponent(concierto.id_concierto)}">${concierto.programa_publicado ? 'Ver programa' : 'Ver concierto'}</a><a class="btn-secondary" href="#actuaciones">Más actuaciones</a></div></div></article>`;
           return;
         }
         const actuacion=procesion;
@@ -423,7 +423,7 @@ function activarImagenesDiferidas(contenedor) {
 
 function crearTarjetaConcierto(concierto) {
     const urlTarjeta = `templates/concierto.html?id=${encodeURIComponent(concierto.id_concierto)}`;
-    const etiquetaTarjeta = 'Ver programa';
+    const etiquetaTarjeta = concierto.programa_publicado ? 'Ver programa' : 'Ver concierto';
     const foto = concierto.cartel_url || 'img/foto-dashboard.jpg';
     const fecha = formatearFecha(concierto.fecha);
 
@@ -478,7 +478,7 @@ function compartirRepertorio(tipo, id, titulo) {
         ? `templates/concierto.html?id=${encodeURIComponent(id)}`
         : `templates/analisis.html?id=${encodeURIComponent(id)}`;
     const url = new URL(ruta, window.location.href).href;
-    const etiqueta = tipo === 'concierto' ? 'programa de concierto' : 'repertorio';
+    const etiqueta = tipo === 'concierto' ? 'concierto' : 'repertorio';
 
     abrirCompartir({
         titulo,
@@ -534,17 +534,13 @@ async function cargarProximasActuaciones() {
  try {
   const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(new Date());
   const [c,p,live]=await Promise.all([
-   clienteSupabase.from('conciertos').select('id_concierto,titulo,fecha,hora,fin_hora,lugar,localidad,cartel_url,archivado').eq('estado','Publicado').gte('fecha',hoy).order('fecha'),
+   clienteSupabase.from('conciertos').select('id_concierto,titulo,fecha,hora,fin_hora,lugar,localidad,cartel_url,archivado,descripcion,programa_publicado').eq('estado','Publicado').gte('fecha',hoy).order('fecha'),
    clienteSupabase.from('maestro_procesiones').select('id_procesion,hermandad,fecha,hora,fin_hora,lugar,localidad,descripcion,url_foto').eq('estado','Programada').gte('fecha',hoy).order('fecha'),
    clienteSupabase.from('maestro_procesiones').select('concierto_id,estado').eq('tipo','Concierto')
   ]);
   if(c.error&&p.error)throw c.error; if(c.error||p.error||live.error)console.warn('Carga parcial de próximas actuaciones',c.error,p.error,live.error);
   const conciertos=(c.data||[]).filter(e=>!e.archivado);
-  const ids=conciertos.map(e=>e.id_concierto);
-  const programas=ids.length?await clienteSupabase.from('concierto_obras').select('id_concierto').in('id_concierto',ids):{data:[],error:null};
-  if(programas.error)console.warn('Programas no disponibles',programas.error);
-  const conPrograma=new Set((programas.data||[]).map(o=>String(o.id_concierto)));
   const list=[...conciertos.map(e=>({...e,titulo:e.titulo,tipo:'Concierto'})),...(p.data||[]).map(e=>({...e,titulo:e.hermandad,tipo:'Procesión'}))].sort((a,b)=>(a.fecha+(a.hora||'')).localeCompare(b.fecha+(b.hora||'')));
-  grid.innerHTML=list.map(e=>`<article class="proxima-card">${e.url_foto||e.cartel_url?`<img class="proxima-cover" src="${escaparAtributo(e.url_foto||e.cartel_url)}" alt="" loading="lazy">`: ''}<span class="proxima-type">${escaparHTML(e.tipo)}</span><h3>${escaparHTML(e.titulo)}</h3><p class="proxima-date">${escaparHTML(formatearFecha(e.fecha))}${e.hora?' · '+escaparHTML(e.hora.slice(0,5)):''}</p><p>${escaparHTML([e.lugar,e.localidad].filter(Boolean).join(' · '))}</p>${e.descripcion?`<p>${escaparHTML(e.descripcion)}</p>`:''}${e.id_concierto?(conPrograma.has(String(e.id_concierto))?`<a href="templates/concierto.html?id=${encodeURIComponent(e.id_concierto)}">Ver programa →</a>`:'<span class="proxima-info">Programa pendiente de publicación</span>'):'<span class="proxima-info">Información de la próxima procesión</span>'}</article>`).join('')||'<div class="empty-state">Próximamente anunciaremos nuevas actuaciones.</div>';
+  grid.innerHTML=list.map(e=>`<article class="proxima-card">${e.url_foto||e.cartel_url?`<img class="proxima-cover" src="${escaparAtributo(e.url_foto||e.cartel_url)}" alt="" loading="lazy">`: ''}<span class="proxima-type">${escaparHTML(e.tipo)}</span><h3>${escaparHTML(e.titulo)}</h3><p class="proxima-date">${escaparHTML(formatearFecha(e.fecha))}${e.hora?' · '+escaparHTML(e.hora.slice(0,5)):''}</p><p>${escaparHTML([e.lugar,e.localidad].filter(Boolean).join(' · '))}</p>${e.descripcion?`<p>${escaparHTML(e.descripcion)}</p>`:''}${e.id_concierto?`<a href="templates/concierto.html?id=${encodeURIComponent(e.id_concierto)}">${e.programa_publicado ? 'Ver programa' : 'Ver concierto'} →</a>${e.programa_publicado ? '' : '<span class="proxima-info">Programa pendiente de publicación</span>'}`:'<span class="proxima-info">Información de la próxima procesión</span>'}</article>`).join('')||'<div class="empty-state">Próximamente anunciaremos nuevas actuaciones.</div>';
  }catch(e){console.error('Próximas actuaciones:',e);grid.innerHTML='<div class="empty-state">No se han podido cargar las próximas actuaciones. Recarga para intentarlo de nuevo.</div>';}
 }
