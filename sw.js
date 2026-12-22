@@ -1,10 +1,10 @@
-const CACHE_VERSION = 'jc-pwa-v46';
+const CACHE_VERSION = 'jc-pwa-v47';
 const APP_SHELL = [
     '/',
     '/index.html',
     '/offline.html',
     '/css/style.css',
-    '/css/jc-visual.css?v=1',
+    '/css/jc-visual.css?v=2',
     '/js/pwa.js',
     '/js/share.js',
     '/js/consent.js',
