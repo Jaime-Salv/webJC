@@ -11,6 +11,8 @@
   if(actual&&!canonical)select.add(new Option(actual+' (registro anterior)',actual));
   select.value=canonical||actual;
  }
+ const instrumentAt=(row,current)=>window.JCAttendanceData.instrumentAt(row,current);
+ const origin=a=>!a?'Ficha actual':a.instrumento_referencia?'Referencia sin verificar':'Al registrar';
  const member=id=>members.find(x=>x.usuario_id===id);
  const name=id=>member(id)?.nombre||profiles.find(x=>x.id===id)?.nombre_completo||profiles.find(x=>x.id===id)?.username||'Sin nombre';
  const instrument=id=>member(id)?.instrumento||'Sin instrumento';
@@ -76,17 +78,17 @@
     if(!groups.has(group))groups.set(group,[]);
     groups.get(group).push(label||'Sin nombre');
    }
-   for(const a of registered)if(a.estado==='presente')add('u'+a.usuario_id,name(a.usuario_id),instrument(a.usuario_id));
+   for(const a of registered)if(a.estado==='presente')add('u'+a.usuario_id,name(a.usuario_id),instrumentAt(a,instrument(a.usuario_id)));
    for(const a of pins)if(a.estado==='presente'){
     const m=manualMembers.find(m=>m.id===a.musico_id);
     if(!m)throw Error('Ficha PIN no disponible');
-    add('p'+m.id,m.nombre,m.instrumento);
+    add('p'+m.id,m.nombre,instrumentAt(a,m.instrumento));
    }
    const rank=i=>i==='Sin instrumento'?Infinity:INSTRUMENTOS.includes(i)?INSTRUMENTOS.indexOf(i):100;
    const compare=(a,b)=>a.localeCompare(b,'es',{sensitivity:'base'});
    const blocks=[...groups].sort(([a],[b])=>rank(a)-rank(b)||compare(a,b)).map(([i,names])=>
     `<section><h4>${E(i)} · ${names.length}</h4><ul>${names.sort(compare).map(n=>'<li>'+E(n)+'</li>').join('')}</ul></section>`);
-   body.innerHTML=seen.size?`<b>${seen.size} ${seen.size===1?'asistente':'asistentes'}</b>`+blocks.join(''):'<p>Sin asistencias registradas.</p>';
+   body.innerHTML=seen.size?`<b>${seen.size} ${seen.size===1?'asistente':'asistentes'}</b>`+blocks.join('')+([...registered,...pins].some(a=>a.instrumento_referencia)?'<p class="muted">Hay instrumentos de referencia sin confirmar para este evento.</p>':''):'<p>Sin asistencias registradas.</p>';
   }catch(err){
    if(card.request!==request)return;
    body.innerHTML='<p>No se pudo consultar la lista completa.</p><button type="button">Reintentar</button>';
@@ -110,7 +112,7 @@
   const [detailData,manualData]=await Promise.all([Promise.all([B.query('banda_convocados',q=>q.eq('evento_id',id)),B.query('banda_respuestas',q=>q.eq('evento_id',id)),B.query('banda_asistencias',q=>q.eq('evento_id',id))]),pinRpc('asistencias',{evento_id:id})]);
   if(selected!==id||generation!==detailGeneration)return;[roster,responses,attendance]=detailData;if(!Array.isArray(manualData))throw Error('No se han podido consultar los fichajes PIN.');manualAttendance=manualData; $('ba-detail').dataset.eventId=id;
   const grouped=new Map();
-  roster.forEach(c=>{const label=instrument(c.usuario_id).trim().replace(/\s+/g,' ')||'Sin instrumento',key=label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
+  roster.forEach(c=>{const label=instrumentAt(attendance.find(x=>x.usuario_id===c.usuario_id),instrument(c.usuario_id)).trim().replace(/\s+/g,' ')||'Sin instrumento',key=label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
    if(!grouped.has(key))grouped.set(key,{label,total:0,voy:[],no:[],pending:[]});
    const group=grouped.get(key),r=responses.find(x=>x.usuario_id===c.usuario_id);group.total++;group[r?.respuesta==='voy'?'voy':r?.respuesta==='no_voy'?'no':'pending'].push(name(c.usuario_id));
   });
@@ -120,11 +122,11 @@
   const voy=responses.filter(r=>r.respuesta==='voy').length,no=responses.filter(r=>r.respuesta==='no_voy').length,pres=attendance.filter(a=>a.estado==='presente').length+manualAttendance.filter(a=>a.estado==='presente').length;
   $('ba-detail').innerHTML=`<h2>${E(ev.titulo)}</h2><p class="muted">${B.fecha(ev.inicio)} · ${E(ev.lugar)}</p><div class="jc-detail-summary">${rehearsal?'<p class="muted">Ensayo sin confirmación previa. Solo se registra la asistencia.</p>':`<div class="stat"><b>${voy}</b>Voy</div><div class="stat"><b>${no}</b>No voy</div><div class="stat"><b>${roster.length-responses.length}</b>Sin responder</div>`}<div class="stat"><b>${pres}</b>Presentes</div></div><p class="muted">Fichaje: ${ev.fichaje_abierto&&Date.parse(ev.abierto_hasta)>Date.now()?'abierto hasta '+B.fecha(ev.abierto_hasta):'cerrado'}.</p><p class="muted">El QR de asistencia está disponible desde ${B.fecha(Date.parse(ev.convocatoria||ev.inicio)-2*60*60*1000)} hasta ${B.fecha(Date.parse(ev.fin)+(ev.tipo==='ensayo'?1800000:0))}. Con cuenta se ficha automáticamente; sin cuenta se introduce el PIN personal tras escanear. Cada evento tiene un QR único que permanece igual y puede imprimirse.</p><div class="jc-event-primary"><button type="button" data-jc-route="agenda">← Agenda</button><button data-action="open" class="primary" ${ev.estado==='cancelado'||Date.parse(ev.fin)+(ev.tipo==='ensayo'?1800000:0)<=Date.now()?'disabled':''}>Mostrar QR de fichaje</button><button data-action="edit">Editar convocatoria</button>${ev.concierto_id||ev.procesion_id?`${ev.finalizado?'':`<button data-action="start-live">${ev.concierto_id?'Pasar al historial':'Empezar directo'}</button>`}<button data-action="source">Editar publicación</button>`:''}</div><div class="jc-detail-tools"><details><summary>Más acciones del evento</summary><div class="row"><button data-action="convocar">Añadir nuevos músicos</button><button data-action="close">Cerrar fichaje</button><button data-action="export">Exportar CSV</button><button data-action="cancel" ${ev.estado==='cancelado'?'disabled':''}>Cancelar evento</button></div></details></div><section id="bp-event-extra"></section>${rehearsal?'':`<details class="jc-detail-people"><summary>Previsión por instrumento · Ver desglose</summary><div id="ba-instrument-forecast">${forecast}</div></details>`}<details class="jc-detail-people"><summary>Listado de músicos (${roster.length}) · Abrir fichajes y revisiones</summary><p class="muted">«Sin fichaje» no es una ausencia confirmada. Revisa los casos pendientes. La lista se actualiza automáticamente.</p><div class="table-scroll"><table><thead><tr><th>Músico</th><th>Confirmación</th><th>Asistencia</th><th>Revisión</th></tr></thead><tbody>${roster.slice().sort((a,b)=>(instrument(a.usuario_id)+name(a.usuario_id)).localeCompare(instrument(b.usuario_id)+name(b.usuario_id),'es')).map(c=>{
    const r=responses.find(x=>x.usuario_id===c.usuario_id),a=attendance.find(x=>x.usuario_id===c.usuario_id);
-   return `<tr><td>${E(name(c.usuario_id))}<br><small>${E(instrument(c.usuario_id))}</small></td><td>${rehearsal?'No requerida':r?(r.respuesta==='voy'?'Voy':'No voy'):'Sin responder'}${r?`<br><small>${B.fecha(r.actualizado_en)}</small>`:''}</td><td><span class="badge ${a?.estado==='presente'?'good':a?.estado==='incidencia'?'warn':''}">${E(B.asistencia(a))}</span>${a?`<br><small>${B.fecha(a.registrado_en)} · ${E(a.metodo)}</small>${a.motivo?`<p class="muted">${E(a.motivo)}</p>`:''}`:''}</td><td><button data-manual="${c.usuario_id}">Revisar</button></td></tr>`;
+   return `<tr><td>${E(name(c.usuario_id))}<br><small>${E(instrumentAt(a,instrument(c.usuario_id)))}</small></td><td>${rehearsal?'No requerida':r?(r.respuesta==='voy'?'Voy':'No voy'):'Sin responder'}${r?`<br><small>${B.fecha(r.actualizado_en)}</small>`:''}</td><td><span class="badge ${a?.estado==='presente'?'good':a?.estado==='incidencia'?'warn':''}">${E(B.asistencia(a))}</span>${a?`<br><small>${B.fecha(a.registrado_en)} · ${E(a.metodo)}</small>${a.motivo?`<p class="muted">${E(a.motivo)}</p>`:''}`:''}</td><td><button data-manual="${c.usuario_id}">Revisar</button></td></tr>`;
   }).join('')}</tbody></table></div></details><details><summary>Historial de cambios del evento</summary><div id="ba-audit">Cargando…</div></details>`;
   const manualRows=manualMembers.filter(m=>m.activo).sort((a,b)=>(a.instrumento+a.nombre).localeCompare(b.instrumento+b.nombre,'es')).map(m=>{
     const a=manualAttendance.find(x=>x.musico_id===m.id);
-    return `<tr><td>${E(m.nombre)}<br><small>${E(m.instrumento)} · Sin cuenta</small></td><td><span class="badge ${a?.estado==='presente'?'good':''}">${E(a?B.asistencia(a):'Sin fichaje')}</span>${a?'<br><small>'+B.fecha(a.registrado_en)+' · '+E(a.metodo)+'</small>':''}</td><td><button type="button" data-pin-review="${m.id}">Revisar</button></td></tr>`;
+    return `<tr><td>${E(m.nombre)}<br><small>${E(instrumentAt(a,m.instrumento))} · Sin cuenta</small></td><td><span class="badge ${a?.estado==='presente'?'good':''}">${E(a?B.asistencia(a):'Sin fichaje')}</span>${a?'<br><small>'+B.fecha(a.registrado_en)+' · '+E(a.metodo)+'</small>':''}</td><td><button type="button" data-pin-review="${m.id}">Revisar</button></td></tr>`;
    }).join('');
   $('ba-detail').insertAdjacentHTML('beforeend',`<details class="jc-detail-people"><summary>Músicos sin cuenta (${manualMembers.filter(m=>m.activo).length}) · Fichajes PIN</summary><p class="muted">El fichaje normal se realiza mediante QR y PIN. Las correcciones son revisiones administrativas.</p><div class="table-scroll"><table><thead><tr><th>Músico</th><th>Asistencia</th><th>Revisión</th></tr></thead><tbody>${manualRows}</tbody></table></div></details>`);
   $('ba-detail').querySelectorAll('details').forEach((d,i)=>{if(expanded[i])d.open=true;});
@@ -173,7 +175,7 @@
   clearInterval(qrTimer);
 
   await load();}
- function exportCsv(){const ev=events.find(e=>e.id===selected);B.csv([['Evento','Inicio (Madrid)','Músico','Instrumento','Confirmación','Respuesta registrada','Asistencia','Método','Registro de llegada','Última revisión','Revisado por','Motivo'],...roster.map(c=>{const r=responses.find(x=>x.usuario_id===c.usuario_id),a=attendance.find(x=>x.usuario_id===c.usuario_id);return [ev.titulo,B.fecha(ev.inicio),name(c.usuario_id),instrument(c.usuario_id),ev.tipo==='ensayo'?'No requerida':r?.respuesta||'Sin responder',r?B.fecha(r.actualizado_en):'',B.asistencia(a),a?.metodo||'',a?B.fecha(a.registrado_en):'',a?B.fecha(a.actualizado_en):'',a?.revisado_por?name(a.revisado_por):'',a?.motivo||''];}),...manualMembers.filter(m=>m.activo).map(m=>{const a=manualAttendance.find(x=>x.musico_id===m.id);return [ev.titulo,B.fecha(ev.inicio),m.nombre,m.instrumento,ev.tipo==='ensayo'?'No requerida':'Sin respuesta (sin cuenta)','',a?B.asistencia(a):'Sin fichaje',a?.metodo||'',a?B.fecha(a.registrado_en):'',a?B.fecha(a.actualizado_en):'',a?.revisado_por?name(a.revisado_por):'',a?.motivo||''];})],`asistencia-${ev.tipo}-${B.dia(ev.inicio)}.csv`);}
+ function exportCsv(){const ev=events.find(e=>e.id===selected);B.csv([['Evento','Inicio (Madrid)','Músico','Instrumento','Origen del instrumento','Confirmación','Respuesta registrada','Asistencia','Método','Registro de llegada','Última revisión','Revisado por','Motivo'],...roster.map(c=>{const r=responses.find(x=>x.usuario_id===c.usuario_id),a=attendance.find(x=>x.usuario_id===c.usuario_id);return [ev.titulo,B.fecha(ev.inicio),name(c.usuario_id),instrumentAt(a,instrument(c.usuario_id)),origin(a),ev.tipo==='ensayo'?'No requerida':r?.respuesta||'Sin responder',r?B.fecha(r.actualizado_en):'',B.asistencia(a),a?.metodo||'',a?B.fecha(a.registrado_en):'',a?B.fecha(a.actualizado_en):'',a?.revisado_por?name(a.revisado_por):'',a?.motivo||''];}),...manualMembers.filter(m=>m.activo).map(m=>{const a=manualAttendance.find(x=>x.musico_id===m.id);return [ev.titulo,B.fecha(ev.inicio),m.nombre,instrumentAt(a,m.instrumento),origin(a),ev.tipo==='ensayo'?'No requerida':'Sin respuesta (sin cuenta)','',a?B.asistencia(a):'Sin fichaje',a?.metodo||'',a?B.fecha(a.registrado_en):'',a?B.fecha(a.actualizado_en):'',a?.revisado_por?name(a.revisado_por):'',a?.motivo||''];})],`asistencia-${ev.tipo}-${B.dia(ev.inicio)}.csv`);}
 
  const pinRpc=async(action,data={})=>{const {data:result,error}=await clienteSupabase.rpc('banda_pin_admin',{p_accion:action,p_datos:data});if(error)throw error;return result;};
  function renderDirectory(manualError){
@@ -184,11 +186,20 @@
    ...profiles.filter(p=>p.es_musico===true||p.rol==='musico').map(p=>({id:p.id,nombre:name(p.id),instrumento:instrument(p.id),type:'registered',active:true})),
    ...manualMembers.map(m=>({id:m.id,nombre:m.nombre,instrumento:m.instrumento,type:'manual',active:!!m.activo,pin:!!m.tiene_pin}))
   ].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{sensitivity:'base'}));
+  for(const person of people){
+   const f=person.type==='registered'?member(person.id):person;
+   person.pending=!f?'Sin ficha':[
+    !f.nombre?.trim() && 'nombre', !f.instrumento?.trim() && 'instrumento'
+   ].filter(Boolean).join(' e ');
+  }
+  const pending=people.filter(p=>p.pending).length;
+  const option=filter.querySelector('option[value="pending"]');
+  if(option)option.textContent='Fichas pendientes ('+pending+')';
   const paint=()=>{
    const q=norm(query.value),kind=filter.value;
-   const rows=people.filter(p=>(kind==='all'||kind==='active'&&p.active||kind===p.type)&&norm(p.nombre+' '+p.instrumento).includes(q));
-   host.innerHTML=(manualError?'<p class="notice error">No se han podido actualizar los músicos sin cuenta. Reintenta con Actualizar.</p>':'')+'<p class="muted" role="status">'+rows.length+' ficha(s)'+(manualError?' · listado parcial':'')+'</p>'+
-    (rows.map(p=>'<article class="jc-member-card"><div><h3>'+E(p.nombre)+'</h3><p class="muted">'+E(p.instrumento||'Sin instrumento')+' · '+(p.type==='registered'?'Con cuenta':p.active?'Sin cuenta':'Inactivo')+'</p></div><div class="row">'+(p.type==='registered'?'<button type="button" data-jc-member="'+E(p.id)+'">Editar ficha</button>':'<button type="button" data-jc-manual="'+E(p.id)+'">Editar ficha</button><button type="button" data-jc-pin="'+E(p.id)+'">'+(p.pin?'Cambiar PIN':'Asignar PIN')+'</button>')+'<button type="button" class="jc-member-activity-button" data-jc-activity="'+E(p.id)+'" data-jc-access="'+E(p.type)+'">Ver actividad</button></div></article>').join('')||'<p class="muted">No hay fichas que coincidan.</p>');
+   const rows=people.filter(p=>(kind==='all'||kind==='pending'&&p.pending||kind==='active'&&p.active||kind===p.type)&&norm(p.nombre+' '+p.instrumento).includes(q));
+   host.innerHTML=(manualError?'<p class="notice error">No se han podido actualizar los músicos sin cuenta. Reintenta con Actualizar.</p>':'')+'<p class="muted" role="status">'+rows.length+' fichas · '+pending+' pendientes en total'+(manualError?' · listado parcial':'')+'</p>'+
+    (rows.map(p=>'<article class="jc-member-card"><div><h3>'+E(p.nombre)+'</h3>'+(p.pending?'<span class="badge">'+(p.pending==='Sin ficha'?'Sin ficha':'Pendiente de '+E(p.pending))+'</span>':'')+'<p class="muted">'+E(p.instrumento||'Sin instrumento')+' · '+(p.type==='registered'?'Con cuenta':p.active?'Sin cuenta':'Inactivo')+'</p></div><div class="row">'+(p.type==='registered'?'<button type="button" data-jc-member="'+E(p.id)+'">Editar ficha</button>':'<button type="button" data-jc-manual="'+E(p.id)+'">Editar ficha</button><button type="button" data-jc-pin="'+E(p.id)+'">'+(p.pin?'Cambiar PIN':'Asignar PIN')+'</button>')+'<button type="button" class="jc-member-activity-button" data-jc-activity="'+E(p.id)+'" data-jc-access="'+E(p.type)+'">Ver actividad</button></div></article>').join('')||'<p class="muted">No hay fichas que coincidan.</p>');
   };
   query.oninput=paint;filter.onchange=paint;
   host.onclick=e=>{const b=e.target.closest('button');if(!b)return;run(async()=>{if(b.dataset.jcActivity){const person=people.find(p=>String(p.id)===b.dataset.jcActivity&&p.type===b.dataset.jcAccess);if(person)window.JCMemberActivity.open(person);}else if(b.dataset.jcMember)await memberEdit(b.dataset.jcMember);else if(b.dataset.jcManual)openManualForm(b.dataset.jcManual);else if(b.dataset.jcPin)await editPin(b.dataset.jcPin);});};

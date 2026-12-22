@@ -62,7 +62,7 @@
   return excelPromise;
  }
  function matrix(records){
-  const persons=new Map();records.forEach(r=>r.rows.forEach(p=>persons.set(p.id,p)));
+  const persons=new Map();records.forEach(r=>r.rows.forEach(p=>persons.set(p.id,persons.has(p.id)&&persons.get(p.id).instrumento!==p.instrumento?{...p,instrumento:'Varios · ver eventos'}:p)));
   const members=[...persons.values()].sort((a,b)=>compare(a.instrumento,b.instrumento)||compare(a.nombre,b.nombre));
   const cells=new Map(records.map(r=>[String(r.event.id),new Map(r.rows.map(p=>[p.id,p]))]));
   const headers=records.map(r=>'<th style="min-width:145px;max-width:220px;white-space:normal" title="'+esc(r.event.titulo)+' · '+esc(B.fecha(r.event.inicio))+'"><strong>'+esc(r.event.titulo)+'</strong><small style="display:block">'+esc(day(r.event.inicio))+'</small></th>').join('');
@@ -159,7 +159,7 @@
   const base=document.querySelector('[data-admin-view="banda"]');if(!base)return;
   const hist=base.querySelector('[data-operation-panel="historial"]'),stats=base.querySelector('[data-operation-panel="estadisticas"]');
   if(!hist||!stats)return;
-  hist.insertAdjacentHTML('beforeend','<p>Consulta el resultado de cada evento, sus instrumentos y la previsión inicial.</p><div id="jc-att-history"></div>');
+  hist.insertAdjacentHTML('beforeend','<p>Los registros anteriores a la actualización del 22/12/2026 y las altas tardías usan el instrumento de la ficha como referencia. Sin fichaje se muestra la ficha actual.</p><div id="jc-att-history"></div>');
   stats.insertAdjacentHTML('beforeend','<p>Analiza asistencia global, por actividad, por instrumento y por músico.</p><div id="jc-att-stats"></div>');
   stats.querySelector('.jc-operation-heading')?.insertAdjacentHTML('afterend',controls());
   const form=$('jc-att-query'),now=today();$('jc-att-from').value=now.slice(0,4)+'-01-01';$('jc-att-to').value=now;

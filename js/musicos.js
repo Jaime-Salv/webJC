@@ -67,6 +67,12 @@
   $('portal-stat-present').textContent=attendance.filter(a=>a.estado==='presente').length;
   $('portal-stat-incidents').textContent=attendance.filter(a=>a.estado==='incidencia').length;
   $('portal-pending-badge').textContent=p.length;$('portal-pending-badge').hidden=!p.length;
+  const aviso=$('jc-ficha-aviso');
+  if(aviso){
+   const faltan=[!profile?.nombre?.trim() && 'nombre', !profile?.instrumento?.trim() && 'instrumento'].filter(Boolean);
+   aviso.hidden=!auth.musico || !faltan.length;
+   if(!aviso.hidden) $('jc-ficha-falta').textContent='Añade tu '+faltan.join(' e ')+'. Puedes fichar por QR mientras tanto.';
+  }
   $('portal-profile').innerHTML=`<p class="portal-profile-name">${E(profile?.nombre||auth.profile.username||'Completa tu nombre')}</p><p class="portal-profile-detail">${E(profile?.instrumento||'Instrumento pendiente')}${profile?.incorporacion?`<br>En la banda desde ${E(profile.incorporacion)}`:''}</p>${!profile?.nombre||!profile?.instrumento?'<p class="muted">Completa tu nombre e instrumento para que administración pueda identificarte.</p>':''}`;
  }
  function paintCalendar() {

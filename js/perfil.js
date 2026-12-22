@@ -46,6 +46,7 @@ async function cargarDatosPerfil() {
             document.getElementById('perf-nombre-real').value = ficha?.nombre || '';
             document.getElementById('perf-instrumento').value = ficha?.instrumento || '';
             document.getElementById('perf-incorporacion').value = ficha?.incorporacion || '';
+            if(location.hash==='#perfil-banda') requestAnimationFrame(()=>document.getElementById('perfil-banda').scrollIntoView({block:'start'}));
         } catch (e) { alert('No se ha podido cargar la ficha musical: ' + e.message); }
     }
     if (perfil) {
