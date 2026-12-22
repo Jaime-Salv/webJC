@@ -3,7 +3,13 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '17 3 * * *'
-permissions: {}
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/webjc-backup.yml'
+      - 'scripts/webjc-backup-storage.py'
+permissions:
+  contents: read
 concurrency:
   group: webjc-backup
   cancel-in-progress: false
@@ -11,9 +17,13 @@ jobs:
   copia:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
-      - name: Exportar y comprobar PostgreSQL
+      - name: Preparar código de respaldo
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exportar PostgreSQL, Auth y Storage; cifrar
         shell: bash
         env:
           DB_URL: ${{ secrets.WEBJC_DB_URL }}
@@ -22,35 +32,100 @@ jobs:
           set -euo pipefail
           umask 077
           if [[ -z "$DB_URL" || ${#KEY} -lt 32 ]]; then
-            echo "::error::Faltan WEBJC_DB_URL o WEBJC_BACKUP_KEY (mínimo 32 caracteres)"
+            echo "::error::Faltan las credenciales de respaldo"
             exit 1
           fi
-          cd "$RUNNER_TEMP"
           work=$(mktemp -d)
           trap 'rm -rf "$work"' EXIT
           export GNUPGHOME="$work/gnupg"
-          mkdir -m700 "$GNUPGHOME"
+          mkdir -m700 "$GNUPGHOME" "$work/bundle"
           docker pull postgres:18 >/dev/null
           docker run --rm -e DB_URL -e PGSSLMODE=require -e PGCONNECT_TIMEOUT=30 postgres:18 \
-            sh -ec 'exec pg_dump --dbname="$DB_URL" --no-password -Fc --no-owner --no-acl --schema=public --schema=jc_private --strict-names --lock-wait-timeout=30s' \
-            > "$work/db.dump" 2>"$work/error" || { echo "::error::Falló pg_dump. Revisar conexión, SSL y permisos."; exit 1; }
-          unset DB_URL
-          docker run --rm -i postgres:18 pg_restore --list < "$work/db.dump" > "$work/list"
-          for table in banda_asistencias banda_asistencias_manuales maestro_procesiones repertorio_transaccional; do
-            grep -Fq " TABLE DATA public $table " "$work/list" || exit 1
+            sh -ec 'exec pg_dump --dbname="$DB_URL" --no-password -Fc --schema=public --schema=jc_private --schema=auth --schema=storage --strict-names --lock-wait-timeout=30s' \
+            > "$work/bundle/db.dump" 2>"$work/error" || { echo "::error::Falló el volcado completo"; exit 1; }
+          docker run --rm -i postgres:18 pg_restore --list < "$work/bundle/db.dump" > "$work/list"
+          for entry in "public banda_asistencias" "public banda_asistencias_manuales" "public maestro_procesiones" "public repertorio_transaccional" "public banda_convocados_manuales" "auth users" "storage objects"; do
+            grep -Fq " TABLE DATA $entry " "$work/list" || { echo "::error::Falta una tabla esencial"; exit 1; }
           done
-          docker run --rm -i postgres:18 pg_restore --file=/dev/null < "$work/db.dump"
-          out="webJC-$(date -u +%F)-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.dump.gpg"
-          printf '%s\n' "$KEY" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --output "$out" "$work/db.dump"
-          printf '%s\n' "$KEY" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --decrypt "$out" | cmp - "$work/db.dump"
-          sha256sum "$out" > "$out.sha256"
-      - name: Conservar solo la copia cifrada y su suma de verificación
+          docker run --rm -i postgres:18 pg_restore --file=/dev/null < "$work/bundle/db.dump"
+          docker run --rm -i -e DB_URL -e PGSSLMODE=require postgres:18 \
+            sh -ec 'exec psql --dbname="$DB_URL" -XAt --set ON_ERROR_STOP=1' \
+            > "$work/inventory.json" 2>"$work/error" <<'SQL' || { echo "::error::No se ha podido obtener el inventario de Storage"; exit 1; }
+          SELECT coalesce(jsonb_agg(jsonb_build_object('bucket',b.id,'name',o.name,'public',b.public,'size',o.metadata->>'size') ORDER BY b.id,o.name),'[]'::jsonb)
+          FROM storage.objects o JOIN storage.buckets b ON b.id=o.bucket_id;
+          SQL
+          unset DB_URL
+          if ! python3 scripts/webjc-backup-storage.py download "$work/inventory.json" "$work/bundle"; then
+            rm -rf "$work/bundle/objects" "$work/bundle/manifest.json"
+            touch "$work/bundle/storage-incompleto"
+            echo "::warning::Storage incompleto; se preservará la copia SQL cifrada."
+          fi
+          tar -C "$work/bundle" -cf "$work/bundle.tar" .
+          out="$RUNNER_TEMP/webJC-$(date -u +%F)-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.tar.gpg"
+          printf '%s\n' "$KEY" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --output "$out" "$work/bundle.tar"
+          printf '%s\n' "$KEY" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --decrypt "$out" | cmp - "$work/bundle.tar"
+          (cd "$RUNNER_TEMP"; sha256sum "$(basename "$out")" > "$(basename "$out").sha256")
+      - name: Conservar únicamente el respaldo cifrado
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: webJC-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            ${{ runner.temp }}/webJC-*.dump.gpg
-            ${{ runner.temp }}/webJC-*.dump.gpg.sha256
+            ${{ runner.temp }}/webJC-*.tar.gpg
+            ${{ runner.temp }}/webJC-*.tar.gpg.sha256
           retention-days: 30
           if-no-files-found: error
           compression-level: 0
+      - name: Restauración de prueba sin conexión a producción
+        shell: bash
+        env:
+          KEY: ${{ secrets.WEBJC_BACKUP_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work=$(mktemp -d)
+          container="jc-restore-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          trap 'docker rm -f "$container" >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+          export GNUPGHOME="$work/gnupg"
+          mkdir -m700 "$GNUPGHOME" "$work/bundle"
+          cd "$RUNNER_TEMP"
+          sha256sum -c webJC-*.tar.gpg.sha256
+          printf '%s\n' "$KEY" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --decrypt webJC-*.tar.gpg | tar -xf - -C "$work/bundle"
+          unset KEY
+          cd "$GITHUB_WORKSPACE"
+          if [[ -f "$work/bundle/storage-incompleto" ]]; then echo "::error::Storage incompleto; el volcado SQL cifrado está disponible."; exit 1; fi
+          python3 scripts/webjc-backup-storage.py verify "$work/bundle"
+          docker run -d --network none --name "$container" -e POSTGRES_HOST_AUTH_METHOD=trust postgres:18 >/dev/null
+          for i in {1..60}; do if docker exec "$container" pg_isready -U postgres >/dev/null; then break; fi; sleep 1; done
+          docker exec -i "$container" psql -U postgres -X --set ON_ERROR_STOP=1 >"$work/setup.log" 2>&1 <<'SQL' || { echo "::error::No se pudo preparar la base aislada"; exit 1; }
+          CREATE SCHEMA extensions;
+          CREATE EXTENSION pgcrypto WITH SCHEMA extensions;
+          CREATE EXTENSION "uuid-ossp" WITH SCHEMA extensions;
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE authenticator NOLOGIN;
+          CREATE ROLE service_role NOLOGIN;
+          CREATE ROLE dashboard_user NOLOGIN;
+          CREATE ROLE pgbouncer NOLOGIN;
+          CREATE ROLE supabase_admin NOLOGIN;
+          CREATE ROLE supabase_auth_admin NOLOGIN;
+          CREATE ROLE supabase_etl_admin NOLOGIN;
+          CREATE ROLE supabase_privileged_role NOLOGIN;
+          CREATE ROLE supabase_read_only_user NOLOGIN;
+          CREATE ROLE supabase_realtime_admin NOLOGIN;
+          CREATE ROLE supabase_replication_admin NOLOGIN;
+          CREATE ROLE supabase_storage_admin NOLOGIN;
+          SQL
+          docker exec -i "$container" pg_restore -U postgres -d postgres --clean --if-exists --exit-on-error --no-owner --no-acl < "$work/bundle/db.dump" >"$work/restore.log" 2>&1 || { echo "::error::La restauración SQL aislada no completó. El respaldo cifrado sigue disponible."; exit 1; }
+          docker exec -i "$container" psql -U postgres -X --set ON_ERROR_STOP=1 <<'SQL'
+          SELECT count(*) AS interpretaciones FROM public.repertorio_transaccional;
+          SELECT count(*) AS asistencias FROM public.banda_asistencias;
+          SELECT count(*) AS asistencias_pin FROM public.banda_asistencias_manuales;
+          SELECT count(*) AS usuarios_auth FROM auth.users;
+          SELECT count(*) AS objetos_storage FROM storage.objects;
+          DO $$ BEGIN
+            IF EXISTS (SELECT 1 FROM public.repertorio_transaccional t LEFT JOIN public.maestro_procesiones p USING(id_procesion) LEFT JOIN public.catalogo_marchas m USING(id_marcha) WHERE p.id_procesion IS NULL OR m.id_marcha IS NULL) THEN
+              RAISE EXCEPTION 'Referencias musicales huérfanas en restauración';
+            END IF;
+          END $$;
+          SQL
+          echo "Restauración SQL aislada y verificación de archivos completadas"

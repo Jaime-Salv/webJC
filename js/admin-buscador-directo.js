@@ -7,7 +7,8 @@
     function mapaAnual() {
         try {
             const cache = JSON.parse(localStorage.getItem('jc_repertorio_activo_cache_v1') || 'null');
-            return Array.isArray(cache?.marchas) ? cache.marchas : [];
+            const directo=typeof procesionActiva!=='undefined'?procesionActiva:null;
+            return Array.isArray(cache?.marchas) && directo?.id_repertorio===cache.idRepertorio && Number(directo.fecha?.slice(0,4))===Number(cache.temporada) ? cache.marchas : [];
         } catch (_) { return []; }
     }
 

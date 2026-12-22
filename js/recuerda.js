@@ -37,9 +37,9 @@
     let interpretaciones=0;
     const ids=actuaciones.map(p=>p.id_procesion);
     if(ids.length){
-      const {data,error}=await db.from('repertorio_transaccional').select('id_marcha,catalogo_marchas(titulo,autor)').in('id_procesion',ids);
-      if(error)throw error;
-      (data||[]).forEach(x=>{
+      const registros=[];
+      for(let offset=0;;offset+=500){const {data,error}=await db.from('repertorio_transaccional').select('id_registro,id_marcha,catalogo_marchas(titulo,autor)').in('id_procesion',ids).order('id_registro').range(offset,offset+499);if(error)throw error;registros.push(...(data||[]));if((data||[]).length<500)break;}
+      registros.forEach(x=>{
         const m=x.catalogo_marchas||{};
         add(marchaCounts,m.titulo||'Marcha sin título');
         add(autorCounts,m.autor||'Autor desconocido');

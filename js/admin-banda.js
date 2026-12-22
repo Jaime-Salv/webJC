@@ -109,7 +109,7 @@
   const generation=++detailGeneration;
   const ev=events.find(e=>e.id===id);if(!ev)throw Error('No se encuentra la convocatoria. Actualiza la agenda.');
   selected=id;const previousHost=$('ba-detail'),expanded=previousHost.dataset.eventId===id?[...previousHost.querySelectorAll('details')].map(d=>d.open):[];
-  const [detailData,manualData]=await Promise.all([Promise.all([B.query('banda_convocados',q=>q.eq('evento_id',id)),B.query('banda_respuestas',q=>q.eq('evento_id',id)),B.query('banda_asistencias',q=>q.eq('evento_id',id))]),pinRpc('asistencias',{evento_id:id})]);
+  const [detailData,manualData,manualRoster]=await Promise.all([Promise.all([B.query('banda_convocados',q=>q.eq('evento_id',id)),B.query('banda_respuestas',q=>q.eq('evento_id',id)),B.query('banda_asistencias',q=>q.eq('evento_id',id))]),pinRpc('asistencias',{evento_id:id}),B.query('banda_convocados_manuales',q=>q.eq('evento_id',id))]);
   if(selected!==id||generation!==detailGeneration)return;[roster,responses,attendance]=detailData;if(!Array.isArray(manualData))throw Error('No se han podido consultar los fichajes PIN.');manualAttendance=manualData; $('ba-detail').dataset.eventId=id;
   const grouped=new Map();
   roster.forEach(c=>{const label=instrumentAt(attendance.find(x=>x.usuario_id===c.usuario_id),instrument(c.usuario_id)).trim().replace(/\s+/g,' ')||'Sin instrumento',key=label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
@@ -124,11 +124,13 @@
    const r=responses.find(x=>x.usuario_id===c.usuario_id),a=attendance.find(x=>x.usuario_id===c.usuario_id);
    return `<tr><td>${E(name(c.usuario_id))}<br><small>${E(instrumentAt(a,instrument(c.usuario_id)))}</small></td><td>${rehearsal?'No requerida':r?(r.respuesta==='voy'?'Voy':'No voy'):'Sin responder'}${r?`<br><small>${B.fecha(r.actualizado_en)}</small>`:''}</td><td><span class="badge ${a?.estado==='presente'?'good':a?.estado==='incidencia'?'warn':''}">${E(B.asistencia(a))}</span>${a?`<br><small>${B.fecha(a.registrado_en)} · ${E(a.metodo)}</small>${a.motivo?`<p class="muted">${E(a.motivo)}</p>`:''}`:''}</td><td><button data-manual="${c.usuario_id}">Revisar</button></td></tr>`;
   }).join('')}</tbody></table></div></details><details><summary>Historial de cambios del evento</summary><div id="ba-audit">Cargando…</div></details>`;
-  const manualRows=manualMembers.filter(m=>m.activo).sort((a,b)=>(a.instrumento+a.nombre).localeCompare(b.instrumento+b.nombre,'es')).map(m=>{
+  const manualRosterMap=new Map(manualRoster.map(x=>[x.musico_id,x]));
+  const manualListed=manualMembers.filter(m=>manualRosterMap.has(m.id)||manualAttendance.some(a=>a.musico_id===m.id));
+  const manualRows=manualListed.sort((a,b)=>(a.instrumento+a.nombre).localeCompare(b.instrumento+b.nombre,'es')).map(m=>{
     const a=manualAttendance.find(x=>x.musico_id===m.id);
-    return `<tr><td>${E(m.nombre)}<br><small>${E(instrumentAt(a,m.instrumento))} · Sin cuenta</small></td><td><span class="badge ${a?.estado==='presente'?'good':''}">${E(a?B.asistencia(a):'Sin fichaje')}</span>${a?'<br><small>'+B.fecha(a.registrado_en)+' · '+E(a.metodo)+'</small>':''}</td><td><button type="button" data-pin-review="${m.id}">Revisar</button></td></tr>`;
+    return `<tr><td>${E(m.nombre)}<br><small>${E(instrumentAt(a,manualRosterMap.get(m.id)?.instrumento))} · Sin cuenta</small></td><td><span class="badge ${a?.estado==='presente'?'good':''}">${E(a?B.asistencia(a):'Sin fichaje')}</span>${a?'<br><small>'+B.fecha(a.registrado_en)+' · '+E(a.metodo)+'</small>':''}</td><td><button type="button" data-pin-review="${m.id}">Revisar</button></td></tr>`;
    }).join('');
-  $('ba-detail').insertAdjacentHTML('beforeend',`<details class="jc-detail-people"><summary>Músicos sin cuenta (${manualMembers.filter(m=>m.activo).length}) · Fichajes PIN</summary><p class="muted">El fichaje normal se realiza mediante QR y PIN. Las correcciones son revisiones administrativas.</p><div class="table-scroll"><table><thead><tr><th>Músico</th><th>Asistencia</th><th>Revisión</th></tr></thead><tbody>${manualRows}</tbody></table></div></details>`);
+  $('ba-detail').insertAdjacentHTML('beforeend',`<details class="jc-detail-people"><summary>Músicos sin cuenta (${manualListed.length}) · Fichajes PIN</summary><p class="muted">El fichaje normal se realiza mediante QR y PIN. Las correcciones son revisiones administrativas. Los eventos antiguos sin convocatoria PIN documentada solo muestran fichajes registrados.</p><div class="table-scroll"><table><thead><tr><th>Músico</th><th>Asistencia</th><th>Revisión</th></tr></thead><tbody>${manualRows}</tbody></table></div>${manualMembers.filter(m=>!manualListed.includes(m)).length?`<details><summary>Registrar una revisión de otro músico PIN</summary>${manualMembers.filter(m=>!manualListed.includes(m)).map(m=>`<button type="button" data-pin-review="${m.id}">${E(m.nombre)}</button>`).join('')}</details>`:''}</details>`);
   $('ba-detail').querySelectorAll('details').forEach((d,i)=>{if(expanded[i])d.open=true;});
   paintEvents();
   ev.memberNames=Object.fromEntries(roster.map(c=>[c.usuario_id,name(c.usuario_id)]));document.dispatchEvent(new CustomEvent('banda:detalle',{detail:ev}));

@@ -273,7 +273,7 @@
         const ayuda = document.getElementById('rep-ayuda');
         if (ayuda) ayuda.hidden = !editable;
         if (ordenar) ordenar.disabled = !editable || marchasTemporada.length === 0;
-        if (activar) activar.disabled = repertorioSeleccionado.estado === 'Activo' || marchasTemporada.length === 0;
+        if (activar) activar.disabled = !editable || marchasTemporada.length === 0;
 
         if (lista) {
             lista.innerHTML = marchasTemporada.map((item, indice) => {
@@ -489,7 +489,7 @@
     }
 
     async function activarTemporada() {
-        if (!repertorioSeleccionado || repertorioSeleccionado.estado === 'Activo') return;
+        if (!repertorioSeleccionado || repertorioSeleccionado.estado !== 'Borrador') return;
         if (!confirm(`¿Publicar y activar el repertorio ${repertorioSeleccionado.temporada}?\n\nEl repertorio activo anterior quedará archivado. El catálogo y el histórico no se modificarán.`)) return;
         estadoRepertorio('Activando temporada...');
         const { error } = await clienteSupabase.rpc('activar_repertorio_temporada', {
@@ -506,6 +506,8 @@
         await cargarMarchasTemporada();
         renderizarGestion();
         actualizarIndicadorDirecto();
+        pintarIndicadorDirecto();
+        document.dispatchEvent(new Event('jc:season-changed'));
         estadoRepertorio(`Repertorio ${repertorioActivo.temporada} activado. Desde ahora sus números se usarán en los directos.`);
     }
 
@@ -524,30 +526,36 @@
         estado.className = `estado-inyeccion ${error ? 'error' : 'correcto'}`;
     }
 
+    function mapaCoincide(directo, mapa) {
+        return Boolean(directo?.id_repertorio && mapa?.idRepertorio===directo.id_repertorio && Number(mapa.temporada)===Number(directo.fecha?.slice(0,4)));
+    }
     async function obtenerMapaActivo() {
-        if (!repertorioActivo) await cargarRepertorioActivo();
-        if (!repertorioActivo) return [];
-        if (mapaActivoCache && mapaActivoId === repertorioActivo.id_repertorio) return mapaActivoCache;
+        const directo = typeof procesionActiva!=='undefined' ? procesionActiva : null;
+        if(!directo?.id_repertorio) return [];
         if (!navigator.onLine) {
             try {
                 const cache = JSON.parse(localStorage.getItem('jc_repertorio_activo_cache_v1') || 'null');
-                if (cache?.idRepertorio === repertorioActivo.id_repertorio && Array.isArray(cache.marchas)) {
-                    mapaActivoId = repertorioActivo.id_repertorio;
-                    mapaActivoCache = cache.marchas;
-                    return mapaActivoCache;
-                }
-            } catch (_) { /* La entrada puede estar incompleta. */ }
+                return mapaCoincide(directo,cache) && Array.isArray(cache.marchas) ? cache.marchas : [];
+            } catch (_) { return []; }
         }
+        // El identificador vinculado a la actuación, no el año del dispositivo, gobierna la numeración.
+        await cargarRepertorioActivo();
+        if (!repertorioActivo || repertorioActivo.id_repertorio!==directo.id_repertorio || Number(repertorioActivo.temporada)!==Number(directo.fecha?.slice(0,4))) return [];
+        if(mapaActivoCache && mapaActivoId===directo.id_repertorio) return mapaActivoCache;
         const { data, error } = await clienteSupabase
             .from('repertorio_temporada_marchas')
             .select('id_marcha,numero_repertorio,catalogo_marchas(titulo,autor)')
-            .eq('id_repertorio', repertorioActivo.id_repertorio)
+            .eq('id_repertorio', directo.id_repertorio)
             .order('numero_repertorio', { ascending: true });
         if (error) throw error;
-        mapaActivoId = repertorioActivo.id_repertorio;
+        mapaActivoId = directo.id_repertorio;
         mapaActivoCache = data || [];
+        localStorage.setItem('jc_repertorio_activo_cache_v1', JSON.stringify({idRepertorio:directo.id_repertorio,temporada:repertorioActivo.temporada,marchas:mapaActivoCache}));
         return mapaActivoCache;
     }
+
+    document.addEventListener('jc:season-changed',()=>{mapaActivoCache=null;mapaActivoId=null;cargarRepertorioActivo().then(pintarIndicadorDirecto).catch(console.error);});
+    document.addEventListener('jc:directo-contexto',()=>{pintarIndicadorDirecto();});
 
     function actualizarIndicadorDirecto() {
         const panel = document.getElementById('panel-inyeccion');
@@ -562,9 +570,10 @@
     function pintarIndicadorDirecto() {
         const indicador = document.getElementById('directo-repertorio-activo');
         if (!indicador) return;
-        indicador.innerHTML = repertorioActivo
+        const directo=typeof procesionActiva!=='undefined'?procesionActiva:null;
+        indicador.innerHTML = repertorioActivo && directo?.id_repertorio===repertorioActivo.id_repertorio && Number(directo.fecha?.slice(0,4))===Number(repertorioActivo.temporada)
             ? `Numeración activa: <strong style="color:#d4af37;">Repertorio ${repertorioActivo.temporada}</strong>. Busca por número o título. Si no aparece, escribe el nombre de la nueva marcha.`
-            : '<strong style="color:#ff8585;">No hay repertorio activo.</strong> Activa una temporada antes de utilizar el directo.';
+            : '<strong style="color:#ff8585;">No hay repertorio activo.</strong> Puedes registrar marchas por título; los números requieren el repertorio de esta actuación.';
 
         const label = document.querySelector('label[for="inp-id-marcha"]');
         const input = document.getElementById('inp-id-marcha');
@@ -651,18 +660,8 @@
                 return;
             }
             await originalIniciar?.();
-            const { data: activa } = await clienteSupabase
-                .from('maestro_procesiones')
-                .select('id_procesion,id_repertorio,fecha')
-                .eq('estado', 'Activa')
-                .maybeSingle();
-            // Nunca asignar el repertorio de un año diferente a un directo nuevo.
-            if (activa && !activa.id_repertorio && repertorioActivo && Number(activa.fecha?.slice(0, 4)) === Number(repertorioActivo.temporada)) {
-                await clienteSupabase
-                    .from('maestro_procesiones')
-                    .update({ id_repertorio: repertorioActivo.id_repertorio })
-                    .eq('id_procesion', activa.id_procesion);
-            }
+            await cargarRepertorioActivo();
+            pintarIndicadorDirecto();
         };
 
         window.inyectarMarcha = function() {
@@ -725,17 +724,17 @@
             alert('Escribe el título de la marcha. El número anual es opcional.');
             return;
         }
-        if (!repertorioActivo) await cargarRepertorioActivo();
+        await cargarRepertorioActivo();
         const { data: directoActual, error: errorDirectoActual } = await clienteSupabase
             .from('maestro_procesiones')
-            .select('fecha')
+            .select('fecha,id_repertorio,id_procesion')
             .eq('estado', 'Activa')
             .maybeSingle();
         if (errorDirectoActual || !directoActual) {
             alert('No se pudo comprobar la fecha del directo.');
             return;
         }
-        if (valorNumero && (!repertorioActivo || Number(directoActual.fecha?.slice(0,4)) !== Number(repertorioActivo.temporada))) {
+        if (valorNumero && (!repertorioActivo || directoActual.id_repertorio!==repertorioActivo.id_repertorio || Number(directoActual.fecha?.slice(0,4)) !== Number(repertorioActivo.temporada))) {
             alert('Esta actuación todavía no tiene un repertorio anual activo. Deja el número vacío y registra la marcha por su título.');
             return;
         }
@@ -769,12 +768,6 @@
             return;
         }
 
-        if (!procesion.id_repertorio && repertorioActivo && Number(directoActual.fecha?.slice(0,4)) === Number(repertorioActivo.temporada)) {
-            await clienteSupabase
-                .from('maestro_procesiones')
-                .update({ id_repertorio: repertorioActivo.id_repertorio })
-                .eq('id_procesion', procesion.id_procesion);
-        }
 
         const boton = document.getElementById('btn-inyectar-marcha');
         const idOperacion = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;

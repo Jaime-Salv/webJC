@@ -360,6 +360,7 @@ async function comprobarEstadoSistema() {
         procesionActiva = data;
         activarModoInyeccion();
     } else {
+        procesionActiva=null;
         desactivarModoInyeccion();
     }
 }
@@ -433,6 +434,7 @@ function activarModoInyeccion() {
     pintarMarchasPendientes();
     cargarHistorialTransaccional();
     actualizarEstadoDirectoAdmin();
+    document.dispatchEvent(new Event('jc:directo-contexto'));
 }
 
 function desactivarModoInyeccion() {

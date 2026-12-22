@@ -2,7 +2,7 @@
    COMPATIBILIDAD DEL DIRECTO CON REPERTORIOS ANUALES
    - Conserva la cola offline existente.
    - Traduce atajos recientes a números anuales.
-   - Completa numero_repertorio al recuperar registros pendientes.
+   - No infiere números de registros históricos.
    ============================================================ */
 
 (() => {
@@ -34,13 +34,10 @@
         envolverInicioDirecto();
         envolverInyeccionOffline();
 
-        if (navigator.onLine) {
-            setTimeout(completarNumerosPendientes, 1200);
-        }
-
+        for(const name of ['jc:directo-contexto','jc:season-changed']) document.addEventListener(name,()=>{if(navigator.onLine)refrescarCache().catch(console.warn);});
         window.addEventListener('online', () => {
             refrescarCache()
-                .then(() => setTimeout(completarNumerosPendientes, 1000))
+                
                 .catch((error) => console.warn('No se pudo refrescar la caché al recuperar conexión:', error));
         });
     }
@@ -54,6 +51,7 @@
 
         if (errorActivo) throw errorActivo;
 
+        if (!activo) localStorage.removeItem(CLAVE_MAPA);
         if (activo) {
             const { data: mapa, error: errorMapa } = await clienteSupabase
                 .from('repertorio_temporada_marchas')
@@ -72,7 +70,7 @@
 
         const { data: directo, error: errorDirecto } = await clienteSupabase
             .from('maestro_procesiones')
-            .select('id_procesion,id_repertorio')
+            .select('id_procesion,id_repertorio,fecha')
             .eq('estado', 'Activa')
             .maybeSingle();
 
@@ -87,7 +85,8 @@
     function leerMapa() {
         try {
             const cache = JSON.parse(localStorage.getItem(CLAVE_MAPA) || 'null');
-            return cache && Array.isArray(cache.marchas) ? cache : null;
+            const directo=typeof procesionActiva!=='undefined'?procesionActiva:null;
+            return cache && Array.isArray(cache.marchas) && directo?.id_repertorio===cache.idRepertorio && Number(directo.fecha?.slice(0,4))===Number(cache.temporada) ? cache : null;
         } catch (_) {
             return null;
         }
@@ -262,26 +261,4 @@
         }
     }
 
-    async function completarNumerosPendientes() {
-        const directo = leerDirecto();
-        const cache = leerMapa();
-        if (!directo?.id_procesion || !cache?.marchas?.length) return;
-
-        const { data, error } = await clienteSupabase
-            .from('repertorio_transaccional')
-            .select('id_registro,id_marcha,numero_repertorio')
-            .eq('id_procesion', directo.id_procesion)
-            .is('numero_repertorio', null);
-
-        if (error || !data?.length) return;
-
-        for (const registro of data) {
-            const relacion = cache.marchas.find((item) => Number(item.id_marcha) === Number(registro.id_marcha));
-            if (!relacion) continue;
-            await clienteSupabase
-                .from('repertorio_transaccional')
-                .update({ numero_repertorio: Number(relacion.numero_repertorio) })
-                .eq('id_registro', registro.id_registro);
-        }
-    }
 })();

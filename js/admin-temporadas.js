@@ -40,6 +40,7 @@
     const {error}=await cliente.rpc('gestionar_temporada_actividad',{p_anio:anio,p_accion:accion});
     if(error) throw error;
     await cargar();
+    document.dispatchEvent(new Event('jc:season-changed'));
   }
   async function abrir() {
     const anio=Number(document.getElementById('temporadas-nuevo-anio')?.value);
@@ -73,13 +74,13 @@
       <div class="admin-module-grid">
         <div class="card-admin"><h3>Temporadas de actividad</h3><div id="temporadas-lista"></div></div>
         <div class="card-admin"><h3>Abrir otro año</h3>
-          <p style="color:#aaa;font-size:.8rem;line-height:1.6;">Puedes abrir otro año aunque el repertorio anterior siga activo. El nuevo repertorio permanecerá en borrador hasta que lo publiques en Administración → Repertorio.</p>
+          <p style="color:#aaa;font-size:.8rem;line-height:1.6;">Puedes abrir otro año aunque el repertorio anterior siga activo. El cierre archiva el repertorio del año cerrado. El nuevo repertorio permanecerá en borrador hasta que lo publiques en Administración → Repertorio.</p>
           <label for="temporadas-nuevo-anio">Año</label>
           <input class="input-admin" type="number" min="2000" max="2100" id="temporadas-nuevo-anio" placeholder="Año">
           <button class="btn-send" type="button" id="temporadas-abrir">Abrir temporada de actividad</button>
           <p id="temporadas-mensaje" role="status" style="font-size:.8rem;margin-top:16px;color:#aaa;"></p>
           <hr style="border:0;border-top:1px solid #333;margin:20px 0;">
-          <p style="color:#aaa;font-size:.75rem;line-height:1.6;">Cerrar una temporada publica su archivo histórico; abrir un año no cambia ninguna marcha ni su numeración. Las actuaciones seguirán vinculadas por la fecha en que tuvieron lugar.</p>
+          <p style="color:#aaa;font-size:.75rem;line-height:1.6;">Cerrar una temporada publica su archivo histórico y archiva su repertorio activo; abrir un año no cambia ninguna marcha ni su numeración. Las actuaciones seguirán vinculadas por la fecha en que tuvieron lugar.</p>
         </div>
       </div>`;
     area.appendChild(vista);

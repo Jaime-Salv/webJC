@@ -12,7 +12,9 @@ let datosCompletosAutores = [];
 async function iniciarAuditoriaGlobal() {
     const params = new URLSearchParams(window.location.search);
     const tipo = params.get('tipo') || "Semana Santa";
-    const year = params.get('year') || "2026";
+    const requested = params.get('year');
+    const year = /^(20\d{2}|2100)$/.test(requested || '') ? Number(requested) : Number(new Intl.DateTimeFormat('es-ES',{year:'numeric',timeZone:'Europe/Madrid'}).format(new Date()));
+    const heading=document.getElementById('titulo-temporada-clasica'); if(heading) heading.textContent='TEMPORADA '+year;
 
     const elSub = document.getElementById('subtitulo-analisis');
     if (elSub) elSub.innerText = `${tipo} • Informe de Datos ${year}`;
@@ -22,21 +24,20 @@ async function iniciarAuditoriaGlobal() {
             .from('maestro_procesiones')
             .select('*')
             .eq('tipo', tipo)
-            .eq('estado', 'Finalizada');
+            .eq('estado', 'Finalizada').gte('fecha',year+'-01-01').lt('fecha',(year+1)+'-01-01');
 
         if (errProc || !proc || proc.length === 0) {
-            console.warn("No se encontraron procesiones para este ciclo.");
+            if(elSub) elSub.innerText=`${tipo} • ${year} · Sin actuaciones finalizadas`;
             return;
         }
         
         const ids = proc.map(p => p.id_procesion);
-        const [rep, cat] = await Promise.all([
-            clienteSupabase.from('repertorio_transaccional').select('*').in('id_procesion', ids),
-            clienteSupabase.from('catalogo_marchas').select('*')
-        ]);
-
-        if (rep.error || cat.error) throw new Error("Error cargando repertorio o catálogo");
-
+        async function leerPaginas(tabla, clave, filtro=q=>q) {
+            const rows=[]; for(let offset=0;;offset+=500){const {data,error}=await filtro(clienteSupabase.from(tabla).select('*')).order(clave).range(offset,offset+499);if(error)throw error;rows.push(...(data||[]));if((data||[]).length<500) return {data:rows};}
+        }
+        const rep={data:[]};
+        for(let i=0;i<ids.length;i+=55)rep.data.push(...(await leerPaginas('repertorio_transaccional','id_registro',q=>q.in('id_procesion',ids.slice(i,i+55)))).data);
+        const cat=await leerPaginas('catalogo_marchas','id_marcha');
         const catMap = new Map(cat.data.map(c => [c.id_marcha, c]));
         const dataMaster = rep.data.map(r => {
             const info = catMap.get(r.id_marcha) || {};

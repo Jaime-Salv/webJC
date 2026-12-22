@@ -39,11 +39,13 @@ async function init(){
   }).filter(t=>t.event);
   for(const t of tracks){const k=String(t.id_procesion);if(!tracksByEvent.has(k))tracksByEvent.set(k,[]);tracksByEvent.get(k).push(t);}
   raw=[];loaded=true;
-  const years=[...new Set(events.map(eventYear).filter(Boolean))].sort((a,b)=>b-a);
+  const params=new URLSearchParams(location.search),requested=Number(params.get('year'));
+  const observedYears=[...new Set(events.map(eventYear).filter(Boolean))].sort((a,b)=>b-a);
+  const years=[...new Set([...observedYears,...(Number.isInteger(requested)&&requested>=2000&&requested<=2100?[requested]:[])])].sort((a,b)=>b-a);
   $('filter-year').innerHTML='<option value="all">Todos los años registrados</option>'+years.map(y=>'<option value="'+y+'">'+y+'</option>').join('');
-  $('explorer-status').textContent='Archivo consultado · '+events.length+' actuaciones finalizadas · '+tracks.length+' interpretaciones documentadas · '+(years.length?years.at(-1)+'–'+years[0]:'sin años disponibles');
-  const example=$('ex-compare-example');if(example){example.hidden=years.length<2;if(years.length>=2)example.dataset.example='Compara '+years[1]+' y '+years[0];}
-  const params=new URLSearchParams(location.search);if(years.includes(Number(params.get('year'))))$('filter-year').value=params.get('year');if(params.get('tipo')==='Semana Santa')$('filter-type').value='Semana Santa';renderOverview();
+  $('explorer-status').textContent='Archivo consultado · '+events.length+' actuaciones finalizadas · '+tracks.length+' interpretaciones documentadas · '+(observedYears.length?observedYears.at(-1)+'–'+observedYears[0]:'sin años disponibles');
+  const example=$('ex-compare-example');if(example){example.hidden=observedYears.length<2;if(observedYears.length>=2)example.dataset.example='Compara '+observedYears[1]+' y '+observedYears[0];}
+  if(years.includes(requested))$('filter-year').value=params.get('year');if(params.get('tipo')==='Semana Santa')$('filter-type').value='Semana Santa';renderOverview();
   $('ask-box').disabled=false;$('ask-send').disabled=false;$('filter-year').disabled=false;$('filter-type').disabled=false;
  }catch(error){$('explorer-status').textContent=error.message;$('answer').innerHTML='<p class="notice">No se ha podido cargar el archivo público. Recarga la página e inténtalo de nuevo.</p>';}
 }
