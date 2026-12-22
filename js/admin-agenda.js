@@ -47,7 +47,9 @@
   let html=['L','M','X','J','V','S','D'].map(d=>`<span class="muted">${d}</span>`).join('')+'<span></span>'.repeat((new Date(Date.UTC(year,month,1)).getUTCDay()+6)%7);
   for(let d=1;d<=new Date(Date.UTC(year,month+1,0)).getUTCDate();d++){
    const key=`${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,es=events.filter(e=>B.dia(e.inicio)===key&&e.estado!=='cancelado');
-   html+=`<button type="button" data-agenda-day="${key}" aria-pressed="${key===chosen}" aria-label="${key}: ${es.length} eventos"><b>${d}</b><small>${es.length?es.map(e=>E(e.titulo)).join('<br>'):''}</small></button>`;
+   const marker=es.length>1?String(es.length):({ensayo:'E',actuacion:'A',extraordinario:'I'}[es[0]?.tipo]||'•');
+   const description=es.map(e=>E(e.titulo)).join(', ');
+   html+=`<button type="button" data-agenda-day="${key}" aria-pressed="${key===chosen}" aria-label="${key}: ${es.length} eventos. ${description}"><b>${d}</b>${es.length?`<span aria-hidden="true" class="jc-date-mark">${marker}</span>`:''}<small>${es.length?es.map(e=>E(e.titulo)).join('<br>'):''}</small></button>`;
   }
   $('agenda-days').innerHTML=html;
   paintDay(chosen);
