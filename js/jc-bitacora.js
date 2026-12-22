@@ -144,8 +144,8 @@ window.jcRegistro={activate,refresh,blocked:()=>ready&&read().some(r=>r.id_proce
 document.addEventListener('admin:ready',()=>{
  if(perfilActual?.rol!=='admin')return;
  ready=true;
- for(const t of ['Salida','Tambor','Parada','Fin','Nota','Recogida']){
- const b=button(t==='Fin'?'Fin de tramo':t,()=>mark(t));$('jc-buttons').append(b)
+ for(const t of ['Tambor','Parada','Salida','Fin','Nota','Recogida']){
+ const b=button(t==='Fin'?'Fin de tramo':t,()=>mark(t));b.dataset.mark=t;$('jc-buttons').append(b)
  }
  $('inp-fase-marcha').addEventListener('change',()=>mark('Fase'));
  $('jc-retry').onclick=sync;

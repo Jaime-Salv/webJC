@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="../css/admin-banda-layout.css?v=1">
 <link rel="stylesheet" href="../css/admin-audit-2.css?v=20261124">
 <link rel="stylesheet" href="../css/admin-refresh.css?v=2">
-    <link rel="stylesheet" href="../css/admin-gestion-v2.css?v=gestion2-10">
+    <link rel="stylesheet" href="../css/admin-gestion-v2.css?v=gestion2-11">
 <style>
 #jc-roll-tools>summary,#jc-roll summary{cursor:pointer;padding:15px 18px;font-weight:600}
 #jc-roll-tools>summary{color:inherit;text-decoration:underline;text-underline-offset:4px}
@@ -143,7 +143,7 @@
                 </div>
             </section>
 
-            <section class="admin-view" data-admin-view="directo">
+            <section class="admin-view" data-admin-view="directo" id="jc-live">
                 <div class="admin-view-header">
                     <div>
                         <span>Operación en tiempo real</span>
@@ -151,20 +151,16 @@
                     </div>
                     <div>
                         <div id="admin-live-status" class="live-status-pill">● Sin señal activa</div>
-                        <button type="button" id="btn-probar-notificacion" class="btn-test-push">
-                            Probar notificación
-                        </button>
+                        
                     </div>
                 </div>
 
-                <div id="estado-push-admin" class="estado-push-admin">
-                    Envía un aviso de prueba al móvil antes de iniciar una actuación real.
-                </div>
+                
 
-                <div class="admin-module-grid">
+                <div class="live-sync"><small id="jc-sync" role="status"></small><button type="button" id="jc-retry" hidden>Reintentar</button></div><div class="admin-module-grid">
 
         <div class="card-admin" id="panel-configuracion">
-            <h3>Configurar actuación</h3>
+            <h3 class="live-intro">Preparar el directo</h3>
 
             <div
                 id="info-procesion-activa"
@@ -174,7 +170,7 @@
                 <p id="txt-lugar-activa" style="font-size: 0.8rem; color: #ccc; margin: 5px 0 0 0;"></p>
             </div>
 
-            <div id="form-nueva-procesion"><div class="banda"><h3>Activar una procesión programada</h3><select id="agenda-live-select"><option value="">Selecciona una procesión…</option></select><button type="button" id="agenda-live-start">Activar directo de esta procesión</button><p class="muted">Conserva su convocatoria y respuestas. También puedes iniciar un directo sin programación con el formulario inferior.</p></div>
+            <div id="form-nueva-procesion"><div class="banda"><h3>Desde la agenda</h3><select id="agenda-live-select" aria-label="Procesión programada"><option value="">Selecciona una procesión…</option></select><button type="button" id="agenda-live-start">Iniciar procesión seleccionada</button><p class="muted">Se conservan la convocatoria y las respuestas.</p></div><details class="live-fold"><summary>Iniciar sin programación</summary>
                 <input type="text" id="adm-hermandad" class="input-admin" placeholder="Hermandad...">
                 <input type="text" id="adm-localidad" class="input-admin" placeholder="Localidad...">
                 <input type="date" id="adm-fecha" class="input-admin">
@@ -191,17 +187,17 @@
 
                 <button onclick="iniciarNuevaProcesion()" class="btn-send">
                     Activar Directo
-                </button>
+                </button></details>
             </div>
         </div>
 
-        <div class="card-admin" id="panel-inyeccion">
-            <h3>Marchas del directo</h3>
+        <div class="card-admin" id="panel-inyeccion" hidden>
+            
 
-            <div class="directo-tools-row">
+            <details class="live-help"><summary>Repertorio activo</summary><h3 class="live-sr">Numeración</h3></details><div class="directo-tools-row">
                 <span id="estado-conexion-directo" class="estado-conexion-directo">● Comprobando conexión</span>
                 <span id="marchas-pendientes" class="marchas-pendientes" hidden></span>
-                <button type="button" id="btn-corregir-ultima" class="btn-corregir-ultima" disabled>Corregir última marcha</button>
+                
             </div>
 
             <section id="panel-marchas-pendientes" class="directo-pendientes-panel" aria-label="Marchas pendientes de sincronización" hidden>
@@ -211,14 +207,15 @@
                 <button type="button" id="btn-reintentar-pendientes">Reintentar sincronización</button>
             </section>
 
-            <div id="accesos-marchas-recientes" class="accesos-marchas-recientes" aria-label="Marchas recientes"></div>
+            
 
-            <div class="injection-row">
+            <div class="live-last"><div role="status"><small id="live-count">Última marcha confirmada</small><strong id="live-title">Consultando repertorio…</strong></div><button type="button" id="btn-corregir-ultima" class="btn-corregir-ultima" disabled>Corregir marcha</button></div>
+<button id="live-cancel" type="button" hidden>Cancelar corrección</button><div class="injection-row">
                 <div class="directo-busqueda">
-                    <label for="inp-buscar-marcha">Marcha del repertorio o nueva</label>
-                    <input id="inp-buscar-marcha" type="search" class="input-admin" autocomplete="off" placeholder="Escribe nº anual o título" aria-controls="sugerencias-marchas" aria-autocomplete="list" aria-expanded="false">
+                    <label for="inp-buscar-marcha">Siguiente marcha</label>
+                    <input id="inp-buscar-marcha" type="search" class="input-admin" autocomplete="off" placeholder="Nº de repertorio o título" aria-controls="sugerencias-marchas" aria-autocomplete="list" aria-expanded="false">
                     <div id="sugerencias-marchas" class="directo-sugerencias" role="listbox" hidden></div>
-                    <small>Si la marcha no aparece, escribe su título y añádela igualmente.</small>
+                    <small>Si es nueva, escribe el título completo.</small>
                 </div>
                 <div class="directo-entrada-anterior" style="width: 100%;">
                     <label for="inp-id-marcha" style="font-size:0.6rem; color:#888; display:block; margin-bottom:5px;">Nº REPERTORIO (OPCIONAL)</label>
@@ -240,14 +237,9 @@
                     </small>
                 </div>
 
-                <div style="width: 100%;">
-                    <label for="inp-autor-marcha" style="font-size:0.6rem; color:#888; display:block; margin-bottom:5px;">AUTOR / COMPOSITOR</label>
-                    <input id="inp-autor-marcha" type="text" class="input-admin" maxlength="300" placeholder="Autor o compositor (opcional)" style="margin-bottom:0;">
-                    <small style="display:block; color:#777; font-size:0.62rem; margin-top:6px;">Para marchas nuevas escritas a mano. Las existentes conservan el autor del catálogo.</small>
-                </div>
-
-                <div style="width: 100%;">
-                    <label style="font-size:0.6rem; color:#888; display:block; margin-bottom:5px;">ESTRATO</label>
+                <details class="live-author"><summary>Autor o compositor · opcional</summary><label for="inp-autor-marcha" style="font-size:0.6rem; color:#888; display:block; margin-bottom:5px;">AUTOR / COMPOSITOR</label>
+                    <input aria-label="Autor o compositor" id="inp-autor-marcha" type="text" class="input-admin" maxlength="300" placeholder="Autor o compositor (opcional)" style="margin-bottom:0;">
+                    <small style="display:block; color:#777; font-size:0.62rem; margin-top:6px;">Para marchas nuevas escritas a mano. Las existentes conservan el autor del catálogo.</small></details><div class="live-phase"><label for="inp-fase-marcha">Fase</label>
                     <select id="inp-fase-marcha" class="input-admin" style="margin-bottom:0;">
                         <option value="Ida">Ida</option>
                         <option value="CO">CO</option>
@@ -265,13 +257,15 @@
                 </button>
             </div>
 
-            <div class="jc-book" id="jc-controls" hidden><strong>Privado · <span id="jc-last"></span></strong><div id="jc-buttons"></div><button type="button" id="jc-undo">Deshacer último</button><small>Fin de tramo termina la actividad, sin cerrar el directo.</small></div>
+            
 <div id="estado-inyeccion" class="estado-inyeccion" role="status" aria-live="polite">
                 Lista para añadir la siguiente marcha.
             </div>
             <button type="button" id="btn-guardar-flotante" class="btn-guardar-flotante" hidden>Añadir marcha</button>
 
-            <div class="exportacion-repertorio-admin">
+            <div class="jc-book" id="jc-controls" hidden><strong>Registro privado · <span id="jc-last"></span></strong><div id="jc-buttons"></div><button type="button" id="jc-undo">Deshacer última marca privada</button><small>Fin de tramo no cierra el directo.</small></div>
+<div id="accesos-marchas-recientes" class="accesos-marchas-recientes" aria-label="Marchas recientes"></div>
+<details class="live-fold"><summary>Exportar repertorio</summary><div class="exportacion-repertorio-admin">
                 <div>
                     <strong>Exportar repertorio</strong>
                     <span>Copia el listado o guárdalo con un diseño listo para compartir.</span>
@@ -283,7 +277,7 @@
                 </div>
             </div>
 
-            <div class="table-wrapper">
+            </details><div class="table-wrapper">
                 <table class="tabla-historial">
                     <thead>
                         <tr>
@@ -305,7 +299,7 @@
 .jc-book button:active{transform:scale(.97)}
 #jc-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}
 #jc-buttons button{padding:6px 2px;font-size:15px}
-#jc-buttons button:nth-child(2){background:#e2bf7b;color:#171c25;font-weight:bold}
+#jc-buttons button[data-mark="Tambor"]{background:#e2bf7b;color:#171c25;font-weight:bold}
 .jc-book summary{cursor:pointer;padding:12px 0;color:#ebc886}
 .jc-book small,#jc-stats{display:block;white-space:pre-line;font-size:14px;line-height:1.55}
 #jc-edit{margin:auto;width:min(380px,92vw);box-sizing:border-box}
@@ -314,14 +308,18 @@
 #jc-track{position:relative;height:39px;background:#333c46;margin:12px 0}
 #jc-list{max-height:60vh;overflow:auto}
 </style>
-<div class="jc-book"><small id="jc-sync" role="status"></small><button type="button" id="jc-retry" hidden>Reintentar</button>
+<div class="jc-book">
 <details id="jc-archive"><summary>Historial privado · Horas y análisis</summary>
 <select id="jc-select" aria-label="Procesión del historial"></select>
 <button type="button" id="jc-update">Actualizar</button>
 <div id="jc-error" role="alert"></div><p id="jc-stats"></p>
 <small>De izquierda a derecha · Verde: marcha · Oro: tambor · Gris: parada. Los huecos no indican descanso. Pulsa un registro para corregirlo.</small>
 <div id="jc-track"></div><div id="jc-list"></div></details></div>
-<dialog class="jc-book" id="jc-edit"></dialog></section>
+<details class="live-fold live-test"><summary>Probar notificaciones</summary><div id="estado-push-admin" class="estado-push-admin">
+                    Envía un aviso de prueba al móvil antes de iniciar una actuación real.
+                </div><button type="button" id="btn-probar-notificacion" class="btn-test-push">
+                            Probar notificación
+                        </button></details><dialog class="jc-book" id="jc-edit"></dialog></section>
 <section class="admin-view banda" data-admin-view="banda">
 <div class="admin-view-header"><div><span>Gestión interna</span><h1>Músicos y convocatorias</h1></div><p>Confirmaciones y presencia real, registradas por separado.</p></div>
 <p id="banda-status" class="notice" role="status" aria-live="polite" hidden></p>
@@ -738,8 +736,8 @@
 <script src="../js/admin-banda.js?v=gestion2-11"></script>
 <script src="../js/admin-agenda.js?v=gestion2-6"></script>
 <script src="../js/admin-fechas.js?v=2"></script>
-<script src="../js/admin.js?v=gestion2-7"></script>
-<script src="../js/jc-bitacora.js?v=1"></script>
+<script src="../js/admin.js?v=gestion2-8"></script>
+<script src="../js/jc-bitacora.js?v=2"></script>
 <script src="../js/admin-banda-layout.js?v=gestion2-1"></script>
 <!-- Excel se carga bajo demanda al exportar desde Estadísticas. -->
 <link rel="stylesheet" href="../css/admin-asistencia-analytics.css?v=2">

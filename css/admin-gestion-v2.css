@@ -182,3 +182,73 @@ body.jc-gestion-v2 .jc-phone-only,#jc-mobile-shade{display:none}
  .jc-gestion-v2 #agenda-days .jc-date-mark,.jc-gestion-v2 .jc-date-key b{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:6px;color:#ffdf97;background:#46391e;font-size:11px;font-weight:700}
  .jc-gestion-v2 .jc-date-key{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;margin:12px 0;color:var(--jc-muted)}
 }
+
+
+/* Directo: convocatoria, registro y revisión */
+#jc-live{--brass:#e9c477;--line:#373e49;--night:#11161e}
+#jc-live [hidden]{display:none!important}
+#jc-live .admin-module-grid{display:block;max-width:880px;margin-inline:auto}
+#jc-live .admin-module-grid>.card-admin{box-sizing:border-box;width:100%;margin:0 0 12px;min-width:0;border-radius:16px}
+#jc-live :is(.live-fold,.live-author,.live-help){color:#e6d3ac;font-size:13px}
+#jc-live summary{cursor:pointer;min-height:44px;line-height:1.45;box-sizing:border-box;padding:12px 0}
+#jc-live .live-fold{border-top:1px solid var(--line);margin-top:12px}
+#jc-live #agenda-live-start{background:var(--brass);color:#171410;border:0;border-radius:10px;font-weight:700;width:100%;min-height:50px;margin:10px 0}
+#jc-live #agenda-live-select{width:100%;min-height:46px;font-size:16px}
+#jc-live .live-sync{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:#b9c4d2}
+#jc-live .live-sync:has(#jc-retry:not([hidden])){padding:10px;background:#492f19;color:#ffdea4;border-radius:10px;margin-bottom:10px}
+#jc-live #jc-retry,#jc-live #live-cancel{min-height:44px;background:#252e3c;color:#ffe1a3;border:1px solid #736347;border-radius:9px;padding:8px 14px}
+#jc-live.live-on .live-intro,#jc-live.live-on .admin-view-header h1+span,#jc-live #btn-guardar-flotante{display:none!important}
+#jc-live.live-on #panel-configuracion{padding:0!important;background:none;border:none}
+#jc-live #info-procesion-activa{margin:8px 0 0!important;padding:10px 14px!important;border-radius:10px!important;overflow-wrap:anywhere}
+#jc-live #txt-hermandad-activa{color:#97dbbc!important;font-size:16px}
+#jc-live #panel-inyeccion{display:flex;flex-direction:column;gap:10px;overflow:visible}
+#jc-live .live-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#jc-live .live-help{order:5}
+#jc-live .live-help #directo-repertorio-activo{margin:0!important}
+#jc-live .directo-tools-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:0;gap:6px}
+#jc-live .live-last{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;background:#24242a;border-left:3px solid var(--brass);border-radius:8px}
+#jc-live .live-last div{min-width:0;overflow-wrap:anywhere}
+#jc-live .live-last small{display:block;font-size:11px;color:var(--brass);margin-bottom:4px}
+#jc-live .live-last strong{font-size:16px;line-height:1.32}
+#jc-live #btn-corregir-ultima{flex:0 0 92px;min-height:46px;white-space:normal;margin:0;padding:6px;border-radius:9px;color:#f1ddba;font-size:12px}
+#jc-live #btn-corregir-ultima:disabled{display:none}
+#jc-live #panel-inyeccion .injection-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;gap:0 10px;padding:0;background:transparent;border:0;margin:0}
+#jc-live .directo-busqueda,#jc-live .live-author{grid-column:1/-1}
+#jc-live .directo-busqueda label,#jc-live .live-phase label{display:block;font-size:13px;color:#e3e7ed;margin:0 0 5px}
+#jc-live .directo-busqueda small{font-size:11px;margin-top:5px}
+#jc-live .live-author label{display:none!important}
+#jc-live .live-author[open]{margin-bottom:10px}
+#jc-live .injection-row :is(input,select,button){min-height:48px;box-sizing:border-box;width:100%;margin:0;border-radius:10px}
+#jc-live .injection-row #inp-buscar-marcha{font-size:17px!important;color:#fff;padding:12px;border:1px solid #72644a;background:#0e1219}
+#jc-live #inp-buscar-marcha:focus{outline:2px solid var(--brass);outline-offset:1px}
+#jc-live #sugerencias-marchas{position:static;max-height:min(32dvh,240px);overflow-y:auto;overscroll-behavior:contain}
+#jc-live #btn-inyectar-marcha{font-size:15px;letter-spacing:0;min-height:48px}
+#jc-live #estado-inyeccion{margin:0;font-size:12px;line-height:1.4;padding:6px 8px;overflow-wrap:anywhere}
+#jc-live #jc-controls{padding:12px;border:1px solid #3c4656;margin:0;background:var(--night)}
+#jc-live #jc-controls>strong{display:block;color:#cad5e4;font-size:13px;line-height:1.45}
+#jc-live #jc-controls #jc-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:10px 0 6px}
+#jc-live #jc-buttons button{font-size:13px;margin:0;line-height:1.2;padding:6px 2px;min-width:0;border-color:#485568;overflow-wrap:anywhere}
+#jc-live #jc-buttons :is([data-mark="Tambor"],[data-mark="Parada"]){grid-column:span 2;min-height:60px;font-size:18px;font-weight:700}
+#jc-live #jc-buttons [data-mark="Tambor"]{background:var(--brass);color:#1b170d;border-color:var(--brass)}
+#jc-live #jc-buttons [data-mark="Parada"]{background:#324457;color:#e1efff;border-color:#6a879f}
+#jc-live #jc-undo{margin:0;width:100%;background:transparent;font-size:13px;border-color:#485568}
+#jc-live #jc-controls small{font-size:11px;text-align:center;margin-top:5px;color:#b7c1ce}
+#jc-live .accesos-marchas-recientes:empty{display:none}
+#jc-live .table-wrapper{min-width:0;overflow-x:auto}
+#jc-live .exportacion-repertorio-admin strong{display:none}
+#jc-live :is(.jc-book,.live-fold,.live-sync){box-sizing:border-box;max-width:880px;margin-inline:auto;width:100%}
+@media(max-width:820px){
+ #jc-live.live-on .admin-view-header{display:flex;align-items:center;padding-bottom:6px;margin-bottom:4px}
+ #jc-live.live-on .admin-view-header>div:first-child>span{display:none}
+ #jc-live.live-on .admin-view-header h1{font-size:20px;margin:0}
+ #jc-live #panel-inyeccion{padding:12px!important;gap:8px}
+ #jc-live #panel-inyeccion .live-phase select{padding-inline:6px}
+ #jc-live #panel-inyeccion .live-last{padding:9px}
+ #jc-live #jc-controls{padding:10px}
+ #jc-live #jc-buttons button{font-size:12px}
+ #jc-live .directo-busqueda:focus-within small{display:none}
+}
+@media(max-width:370px){
+ #jc-live #jc-controls #jc-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #jc-live #jc-buttons button[data-mark]{grid-column:span 1}
+}

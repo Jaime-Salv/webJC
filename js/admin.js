@@ -68,6 +68,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (btnProbarNotificacion) {
         btnProbarNotificacion.addEventListener('click', probarNotificacionDirecto);
     }
+    const cancelLive=document.getElementById('live-cancel');
+    const submitLive=document.getElementById('btn-inyectar-marcha');
+    if(cancelLive && submitLive){
+        const reflectEdit=()=>{
+            const editing=ordenEnEdicion!==null || window.jcEditandoNumero?.();
+            cancelLive.hidden=!editing;
+            cancelLive.disabled=submitLive.disabled;
+        };
+        new MutationObserver(reflectEdit).observe(submitLive,{attributes:true,childList:true,subtree:true,characterData:true});
+        cancelLive.onclick=()=>{
+            if(submitLive.disabled)return;
+            ordenEnEdicion=null;
+            document.dispatchEvent(new CustomEvent('directo:edicion-cancelada'));
+            limpiarFormularioMarcha();
+            submitLive.style.removeProperty('background');
+            submitLive.style.removeProperty('color');
+            establecerGuardadoDirecto(false);
+            actualizarEstadoInyeccion('Corrección cancelada. Revisa la fase antes de continuar.');
+            reflectEdit();
+        };
+    }
     document.getElementById('btn-corregir-ultima')?.addEventListener('click', () => {
         const ultima = historialDirectoCache.at(-1);
         if (!ultima) return;
@@ -377,6 +398,14 @@ function activarModoInyeccion() {
     }
 
     if (panelInyeccion) {
+        if(panelInyeccion.dataset.liveId!==String(procesionActiva.id_procesion)){
+            panelInyeccion.dataset.liveId=String(procesionActiva.id_procesion);
+            mostrarUltimaConfirmada([], 'Consultando repertorio…');
+            const correction=document.getElementById('btn-corregir-ultima');
+            if(correction)correction.disabled=true;
+        }
+        panelInyeccion.hidden=false;
+        document.getElementById('jc-live')?.classList.add('live-on');
         panelInyeccion.style.opacity = '1';
         panelInyeccion.style.pointerEvents = 'auto';
     }
@@ -419,6 +448,8 @@ function desactivarModoInyeccion() {
     if (btnDescartar) btnDescartar.style.display = 'none';
 
     if (panelInyeccion) {
+        panelInyeccion.hidden=true;
+        document.getElementById('jc-live')?.classList.remove('live-on');
         panelInyeccion.style.opacity = '0.5';
         panelInyeccion.style.pointerEvents = 'none';
     }
@@ -1036,18 +1067,32 @@ async function inyectarMarcha() {
     }
 }
 
+function mostrarUltimaConfirmada(lista, mensaje) {
+    const title=document.getElementById('live-title');
+    const count=document.getElementById('live-count');
+    if (!title || !count) return;
+    const last=lista.at(-1);
+    count.textContent=last ? 'Última confirmada · Nº '+last.orden+(last.fase?' · '+last.fase:'') : 'Marchas del directo';
+    title.textContent=last?.titulo || mensaje || 'Aún no hay marchas';
+}
+
 async function cargarHistorialTransaccional() {
     if (!procesionActiva) {
         return;
     }
 
+    const liveId=procesionActiva.id_procesion;
     const { data, error } = await clienteSupabase
         .from('repertorio_transaccional')
         .select('*')
         .eq('id_procesion', procesionActiva.id_procesion)
         .order('orden', { ascending: true });
 
+    if (procesionActiva?.id_procesion !== liveId) return;
     if (error) {
+        mostrarUltimaConfirmada([], 'No se pudo consultar la última marcha');
+        const correction=document.getElementById('btn-corregir-ultima');
+        if(correction)correction.disabled=true;
         console.error('Error cargando historial:', error);
         return;
     }
@@ -1065,6 +1110,7 @@ async function cargarHistorialTransaccional() {
         const marcha = catalogoCache.find((item) => Number(item.id_marcha) === Number(registro.id_marcha)) || {};
         return { ...marcha, ...registro, titulo: marcha.titulo || `ID: ${registro.id_marcha}` };
     });
+    mostrarUltimaConfirmada(historialDirectoCache);
     actualizarBotonesExportacionDirecto();
     const corregir = document.getElementById('btn-corregir-ultima');
     if (corregir) corregir.disabled = !historialDirectoCache.length;
