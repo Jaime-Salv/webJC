@@ -17,8 +17,17 @@
  const operation=(op)=>document.querySelector('.jc-operations-tabs [data-section="'+op+'"]');
  const routeById=id=>routes.find(r=>r.id===id);
  const routeByOp=op=>op==='historial'||op==='informes'?'estadisticas':routes.find(r=>r.op===op)?.id||'agenda';
+ const mobileIcon={
+  inicio:'M3 11 12 3l9 8v10h-6v-7H9v7H3Z',
+  agenda:'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16M8 14h2m4 0h2m-8 3h2',
+  musicos:'M15 21v-2a6 6 0 0 0-12 0v2M9 11a4 4 0 1 0 0-8 4 4 0 1 0 0 8M16 4a4 4 0 0 1 0 7m1 3q5 1 5 7',
+  asistencia:'M8 5H4v16h16V5h-4M8 3h8v4H8z M8 14l3 3 6-7',
+  mas:'M4 6h16M4 12h16M4 18h16'
+ };
+ const iconFor=id=>'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+mobileIcon[id]+'"/></svg>';
+ const mobileButton=r=>'<button type="button" data-jc-route="'+r.id+'">'+iconFor(r.id)+'<span>'+r.label+'</span></button>';
  const menuButton=r=>'<button type="button" data-jc-route="'+r.id+'"><span aria-hidden="true">'+r.icon+'</span><span>'+r.label+'</span></button>';
- const setMore=open=>{more=open;$('jc-more-menu').hidden=!open;$('jc-more-toggle').setAttribute('aria-expanded',String(open));};
+ const setMore=open=>{more=open;$('jc-mobile-shade').hidden=!open;$('jc-more-menu').hidden=!open;$('jc-more-toggle').setAttribute('aria-expanded',String(open));};
  function sync(id,op=null,write=true){
   const r=routeById(id);if(!r)return;current=id;
   document.querySelectorAll('[data-jc-route]').forEach(b=>{if(b.dataset.jcRoute===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
@@ -100,7 +109,7 @@
    const event=host.dataset.eventId||heading.textContent;
    if(event!==previous){previous=event;query='';status='all';access='all';}
    const target=tables[0].closest('details');if(!target)return;
-   target.insertAdjacentHTML('beforebegin','<section class="jc-v2-card jc-attendance-filters"><h3>Revisar asistencia</h3><div class="jc-v2-filters"><label for="jc-attendance-search">Nombre o instrumento</label><input id="jc-attendance-search" type="search" placeholder="Buscar músico"><label for="jc-attendance-state">Estado</label><select id="jc-attendance-state"><option value="all">Todos</option><option value="presente">Presentes</option><option value="pending">Sin fichaje</option><option value="other">Otras incidencias o estados</option></select><label for="jc-attendance-access">Tipo de acceso</label><select id="jc-attendance-access"><option value="all">Todos</option><option value="registered">Con cuenta</option><option value="manual">Sin cuenta (PIN)</option></select><p id="jc-attendance-count" class="muted" role="status"></p></div></section>');
+   target.insertAdjacentHTML('beforebegin','<section class="jc-v2-card jc-attendance-filters"><h3>Revisar asistencia</h3><div class="jc-v2-filters"><label for="jc-attendance-search">Nombre o instrumento</label><input id="jc-attendance-search" type="search" placeholder="Buscar músico"><label for="jc-attendance-state">Estado</label><select id="jc-attendance-state"><option value="all">Todos</option><option value="presente">Presentes</option><option value="pending">Sin fichaje</option><option value="other">Otras incidencias o estados</option></select><label for="jc-attendance-access">Tipo de acceso</label><select id="jc-attendance-access"><option value="all">Todos</option><option value="registered">Con cuenta</option><option value="manual">Sin cuenta (PIN)</option></select><button type="button" class="jc-phone-only jc-clear" id="jc-attendance-reset">Limpiar búsqueda y filtros</button><p id="jc-attendance-count" class="muted" role="status"></p></div></section>');
    $('jc-attendance-search').value=query;$('jc-attendance-state').value=status;$('jc-attendance-access').value=access;
    const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
    function filter(){
@@ -117,6 +126,12 @@
     }
     $('jc-attendance-count').textContent=visible+' de '+total+' fichas';
    }
+   $('jc-attendance-reset').onclick=()=>{
+    $('jc-attendance-search').value='';
+    $('jc-attendance-state').value='all';
+    $('jc-attendance-access').value='all';
+    filter();
+   };
    $('jc-attendance-search').oninput=filter;$('jc-attendance-state').onchange=filter;$('jc-attendance-access').onchange=filter;filter();
   }
   new MutationObserver(mountFilters).observe(host,{childList:true});mountFilters();
@@ -126,10 +141,10 @@
   const oldNav=document.querySelector('.admin-nav'),root=document.querySelector('[data-admin-view="banda"]'),home=document.querySelector('[data-admin-view="resumen"]');
   if(!oldNav||!root||!home||!operation('agenda'))return;
   const initial=location.hash.slice(1);
-  oldNav.insertAdjacentHTML('afterend','<nav id="jc-v2-nav" aria-label="Administración">'+routes.map(menuButton).join('')+'</nav><nav id="jc-mobile-nav" aria-label="Administración móvil">'+routes.slice(0,4).map(menuButton).join('')+'<button type="button" id="jc-more-toggle" aria-expanded="false" aria-controls="jc-more-menu"><span aria-hidden="true">☰</span><span>Más</span></button></nav><nav id="jc-more-menu" aria-label="Más apartados" hidden>'+routes.slice(4).map(menuButton).join('')+'<a href="../index.html">Volver a la web pública</a></nav>');
+  oldNav.insertAdjacentHTML('afterend','<nav id="jc-v2-nav" aria-label="Administración">'+routes.map(menuButton).join('')+'</nav><nav id="jc-mobile-nav" aria-label="Administración móvil">'+routes.slice(0,4).map(mobileButton).join('')+'<button type="button" id="jc-more-toggle" aria-expanded="false" aria-controls="jc-more-menu">'+iconFor('mas')+'<span>Más</span></button></nav><div id="jc-mobile-shade" hidden aria-hidden="true"></div><nav id="jc-more-menu" aria-label="Más apartados" hidden>'+routes.slice(4).map(menuButton).join('')+'<a href="../index.html">Volver a la web pública</a></nav>');
   root.querySelector('.admin-view-header').insertAdjacentHTML('afterend','<div id="jc-stats-nav" class="jc-v2-actions" hidden><button type="button" data-jc-op="estadisticas">Análisis</button><button type="button" data-jc-op="historial">Historial</button><button type="button" data-jc-op="informes">Exportaciones</button></div>');
   const oldGrid=home.querySelector('.dashboard-grid'),oldActions=home.querySelector('.dashboard-actions');
-  oldGrid.insertAdjacentHTML('beforebegin','<div class="jc-v2-home"><div class="jc-v2-overview"><article><span>Músicos</span><strong id="jc-count-members">—</strong></article><article><span>Actividades próximas</span><strong id="jc-count-events">—</strong></article></div><section class="jc-v2-card"><h2>Acciones rápidas</h2><div class="jc-v2-actions"><button class="jc-v2-primary" type="button" data-jc-new="ensayo">Crear ensayo</button><button type="button" data-jc-route="musicos">Gestionar músicos</button><button type="button" data-jc-route="asistencia">Control de asistencia</button><button type="button" data-jc-route="estadisticas">Consultar estadísticas</button></div></section><div class="jc-v2-home-grid"><section class="jc-v2-card"><h2>Próxima actividad</h2><div id="jc-next-event" aria-live="polite">Cargando agenda…</div></section><section class="jc-v2-card"><h2>Última actividad</h2><div id="jc-recent-event" aria-live="polite">Cargando historial…</div></section></div></div>');
+  oldGrid.insertAdjacentHTML('beforebegin','<div class="jc-v2-home"><div class="jc-v2-overview"><article><span>Músicos</span><strong id="jc-count-members">—</strong></article><article><span>Actividades próximas</span><strong id="jc-count-events">—</strong></article></div><section class="jc-v2-card"><h2>Acciones rápidas</h2><div class="jc-v2-actions"><button class="jc-v2-primary" type="button" data-jc-new="ensayo">Crear ensayo</button><button type="button" data-jc-route="musicos">Gestionar músicos</button><button type="button" data-jc-route="asistencia">Control de asistencia</button><button type="button" data-jc-route="estadisticas">Consultar estadísticas</button><button type="button" data-jc-route="directo" class="jc-phone-only">Gestionar directo</button><button type="button" class="jc-phone-only" data-jc-op="historial">Historial</button></div></section><div class="jc-v2-home-grid"><section class="jc-v2-card"><h2>Próxima actividad</h2><div id="jc-next-event" aria-live="polite">Cargando agenda…</div></section><section class="jc-v2-card"><h2>Última actividad</h2><div id="jc-recent-event" aria-live="polite">Cargando historial…</div></section></div></div>');
   const legacy=document.createElement('details');legacy.className='jc-v2-card jc-legacy-summary';legacy.innerHTML='<summary>Estado de la plataforma y accesos adicionales</summary>';oldGrid.before(legacy);legacy.append(oldGrid,oldActions);
   const agenda=root.querySelector('[data-operation-panel="agenda"]');
   agenda.querySelector('.jc-operation-heading').insertAdjacentHTML('afterend','<section class="jc-v2-card"><h3>Nuevo evento</h3><div class="jc-v2-actions"><button type="button" class="jc-v2-primary" data-jc-new="ensayo">Ensayo</button><button type="button" data-jc-new="procesion">Procesión</button><button type="button" data-jc-new="concierto">Concierto</button><button type="button" data-jc-new="extraordinario">Evento interno</button></div><p class="muted">Cada tipo mantiene sus reglas de publicación, convocatoria y fichaje.</p></section>');
@@ -155,15 +170,48 @@
   document.addEventListener('click',e=>{const btn=e.target.closest('[data-jc-legacy]');if(!btn)return;const v=btn.dataset.jcLegacy;original(v)?.click();sync(['catalogo','repertorios'].includes(v)?'musical':'configuracion');});
   document.querySelector('[data-admin-view="conciertos"] .admin-view-header').insertAdjacentHTML('afterend','<div class="jc-v2-actions"><button type="button" data-jc-route="agenda">← Volver a Agenda</button></div>');
   document.addEventListener('click',e=>{
-   const nav=e.target.closest('[data-jc-route]');if(nav){go(nav.dataset.jcRoute);return;}
+   const nav=e.target.closest('[data-jc-route]');
+   if(nav){
+    go(nav.dataset.jcRoute);
+    if(nav.closest('#jc-mobile-nav,#jc-more-menu')){
+     const title=document.querySelector('.admin-view.activa h1');
+     if(title){title.tabIndex=-1;title.focus({preventScroll:true});}
+     window.scrollTo({top:0,behavior:'instant'});
+    }
+    return;
+   }
    const create=e.target.closest('[data-jc-new]');if(create){launch(create.dataset.jcNew);return;}
    const sub=e.target.closest('[data-jc-op]');if(sub){go('estadisticas',sub.dataset.jcOp);return;}
-   if(e.target.closest('#jc-more-toggle'))setMore(!more);else if(more&&!e.target.closest('#jc-more-menu'))setMore(false);
+   if(e.target.closest('#jc-more-toggle')){
+    setMore(!more);
+    if(more)$('jc-more-menu').querySelector('button').focus({preventScroll:true});
+   }else if(more&&!e.target.closest('#jc-more-menu'))setMore(false);
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&more){setMore(false);$('jc-more-toggle').focus();}});
   document.addEventListener('jc:operation',e=>{if(!routing&&root.classList.contains('activa'))sync(routeByOp(e.detail),e.detail);});
   for(const name of ['banda:select','banda:qr-evento'])document.addEventListener(name,()=>{if(!root.classList.contains('activa'))go('asistencia');});
   document.addEventListener('jc:admin-view',e=>{if(routing)return;const v=e.detail;if(v==='banda'){const op=root.querySelector('.jc-operations-tabs [aria-pressed="true"]')?.dataset.section||'agenda';sync(routeByOp(op),op);}else if(v==='conciertos')sync('agenda');else if(v==='repertorios')sync('musical');else if(v==='temporadas')sync('configuracion');else sync(routes.find(r=>r.view===v)?.id||'inicio');});
+  const phone=matchMedia('(max-width:820px)');
+  const homeGrid=home.querySelector('.jc-v2-home-grid');
+  const overview=home.querySelector('.jc-v2-overview');
+  const quick=overview.nextElementSibling;
+  const reorder=()=>{
+   setMore(false);
+   if(phone.matches)overview.before(homeGrid);
+   else quick.after(homeGrid);
+  };
+  reorder();if(phone.addEventListener)phone.addEventListener('change',reorder);else phone.addListener(reorder);
+  document.addEventListener('focusin',e=>{
+   if(more&&!e.target.closest('#jc-more-toggle,#jc-more-menu'))setMore(false);
+  });
+  const resetMembers=document.createElement('button');
+  resetMembers.type='button';resetMembers.className='jc-phone-only jc-clear';
+  resetMembers.textContent='Limpiar búsqueda y filtros';
+  resetMembers.onclick=()=>{
+   $('jc-member-search').value='';$('jc-member-filter').value='active';
+   $('jc-member-filter').dispatchEvent(new Event('change'));
+  };
+  $('jc-member-filter').after(resetMembers);
   mountPermissionFilters();mountAttendanceFilters();
   document.body.classList.add('jc-gestion-v2');ready=true;
   const brand=document.querySelector('.header-center h2');if(brand)brand.textContent='JC Gestión 2.0';
