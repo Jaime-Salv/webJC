@@ -252,3 +252,15 @@ body.jc-gestion-v2 .jc-phone-only,#jc-mobile-shade{display:none}
  #jc-live #jc-controls #jc-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
  #jc-live #jc-buttons button[data-mark]{grid-column:span 1}
 }
+
+#jc-practice-entry,.practice-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;background:#172b32;color:#d4f5f2;border:1px solid #40646d;box-sizing:border-box}
+#jc-practice-entry{margin:0 auto 14px;max-width:880px;border-radius:14px;flex-wrap:wrap}
+#jc-live.live-on #jc-practice-entry{display:none}
+#jc-practice-entry small,.practice-bar small{display:block;color:#c5dddf;font-size:12px;margin-top:3px;letter-spacing:normal;text-transform:none}
+#jc-practice-start,#jc-practice-close{font:600 14px system-ui;min-height:46px;padding:8px 16px;border:0;border-radius:10px;background:#a7e0d9;color:#10242e;cursor:pointer;width:auto}
+body.jc-practicing{overflow:hidden}
+body #jc-practice[open]{display:flex;flex-direction:column;position:fixed;inset:0;width:min(100%,720px);height:100vh;height:100dvh;max-height:100dvh;max-width:100%;margin:auto;padding:0;border:0;border-radius:0;background:#0e1219;overflow:hidden}
+#jc-practice::backdrop{background:#02060aeb}
+#jc-practice .practice-bar{flex:none;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;font:14px system-ui;letter-spacing:.08em}
+#jc-practice-frame{width:100%;min-height:0;flex:1 1 auto;border:0;display:block}
+@media(max-width:540px){#jc-practice-start{width:100%}}

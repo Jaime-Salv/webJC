@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="../css/admin-banda-layout.css?v=1">
 <link rel="stylesheet" href="../css/admin-audit-2.css?v=20261124">
 <link rel="stylesheet" href="../css/admin-refresh.css?v=2">
-    <link rel="stylesheet" href="../css/admin-gestion-v2.css?v=gestion2-11">
+    <link rel="stylesheet" href="../css/admin-gestion-v2.css?v=gestion2-12">
 <style>
 #jc-roll-tools>summary,#jc-roll summary{cursor:pointer;padding:15px 18px;font-weight:600}
 #jc-roll-tools>summary{color:inherit;text-decoration:underline;text-underline-offset:4px}
@@ -157,7 +157,8 @@
 
                 
 
-                <div class="live-sync"><small id="jc-sync" role="status"></small><button type="button" id="jc-retry" hidden>Reintentar</button></div><div class="admin-module-grid">
+                <aside id="jc-practice-entry"><div><strong>Ensayar el directo</strong><small>Práctica privada sin publicar ni enviar avisos.</small></div><button id="jc-practice-start" type="button">Iniciar simulación</button></aside>
+<div class="live-sync"><small id="jc-sync" role="status"></small><button type="button" id="jc-retry" hidden>Reintentar</button></div><div class="admin-module-grid">
 
         <div class="card-admin" id="panel-configuracion">
             <h3 class="live-intro">Preparar el directo</h3>
@@ -778,5 +779,9 @@
             }
         }
     </script>
+<dialog id="jc-practice" aria-labelledby="jc-practice-title">
+<div class="practice-bar"><div><strong id="jc-practice-title">SIMULACIÓN</strong><small>Sin publicar · Se borra al salir</small></div><button type="button" id="jc-practice-close">Salir</button></div>
+<iframe title="Práctica de registro de procesiones" sandbox="allow-scripts" referrerpolicy="no-referrer" id="jc-practice-frame"></iframe></dialog>
+<script src="../js/jc-practice.js?v=1"></script>
 </body>
 </html>
