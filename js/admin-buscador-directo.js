@@ -29,9 +29,11 @@
         const clave = normalizar(titulo);
         const existente = (typeof catalogoCache === 'undefined' ? [] : catalogoCache)
             .find((m) => normalizar(m.titulo) === clave);
-        if (campo.dataset.titulo !== clave) campo.value = existente?.autor || '';
+        if (campo.dataset.titulo !== clave && (existente || campo.readOnly || !clave)) campo.value = existente?.autor || '';
         campo.dataset.titulo = clave;
         campo.readOnly = Boolean(existente);
+        const panel = campo.closest('.live-author');
+        if (panel) panel.open = Boolean(clave && !existente);
         campo.placeholder = existente ? 'Autor del catálogo' : 'Autor o compositor (opcional)';
     }
 
@@ -94,7 +96,7 @@
     window.limpiarEntradaDirecto = () => {
         window.reflejarMarchaDirecto('', '');
         const campo = document.getElementById('inp-autor-marcha');
-        if (campo) { campo.value = ''; campo.dataset.titulo = ''; campo.readOnly = false; }
+        if (campo) { campo.value = ''; campo.dataset.titulo = ''; campo.readOnly = false; const panel=campo.closest('.live-author'); if(panel)panel.open=false; }
     };
 
     document.addEventListener('admin:ready', () => {
