@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulador Cronométrico - Julián Cerdán</title>
+    <title>Simulador de repertorios - Julián Cerdán</title>
     
     <link rel="stylesheet" href="../css/style.css?v=11">
     <link rel="icon" type="image/png" href="../img/escudo.png">
@@ -162,14 +162,15 @@
             .borrador-acciones { display: grid; grid-template-columns: repeat(4,1fr); }
         }
     </style>
+<link rel="stylesheet" href="/css/jc-visual.css?v=1">
 </head>
-<body>
+<body data-jc-surface="public" data-jc-page="simulacion">
 
     <div id="aviso-simulador" class="aviso-simulador" role="status" aria-live="polite"></div>
 
     <header class="main-header-pro">
         <div class="header-logo-side"><a href="../index.html"><img src="../img/escudo.png" alt="Escudo"></a></div>
-        <div class="header-title-side"><h1>Simulador Cronométrico</h1></div>
+        <div class="header-title-side"><h1>Simulador de repertorios</h1></div>
         <div class="header-action-side"><a href="../index.html" class="btn-volver-pro">Inicio</a></div>
     </header>
 
@@ -221,7 +222,7 @@
         <div class="panel-derecho">
             
             <div class="card-sim">
-                <h3>Panel de Auditoría</h3>
+                <h3>Resumen del repertorio</h3>
                 <div class="kpi-grid">
                     <div class="kpi-box"><span>Nº Marchas</span><strong id="aud-n">0</strong></div>
                     <div class="kpi-box"><span>Tiempo Musical</span><strong id="aud-tiempo">0:00</strong></div>
@@ -235,7 +236,7 @@
 
             <div class="card-sim">
                 <div style="display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; margin-bottom:18px; border-bottom:1px solid #222; padding-bottom:15px;">
-                    <h3 style="margin:0; border:0; padding:0;">Diseño de Cruceta</h3>
+                    <h3 style="margin:0; border:0; padding:0;">Diseño del repertorio</h3>
                     <button id="btn-publicar-foro" class="btn-accion" style="width:auto; padding:12px 25px; margin:0;" onclick="prepararParaComunidad()">Publicar propuesta</button>
                 </div>
 

@@ -785,21 +785,22 @@
             border-color: rgba(212, 175, 55, 0.28);
         }
     </style>
+<link rel="stylesheet" href="/css/jc-visual.css?v=1">
 </head>
 
-<body>
+<body data-jc-surface="public" data-jc-page="home">
 
 <header class="main-header" id="cabecera-principal">
     <div class="logo-side">
         <a href="index.html"><img src="img/escudo.png" alt="Escudo Julián Cerdán"></a>
         <div class="brand-text"><strong>Banda de Música</strong><span>Julián Cerdán</span></div>
-        <a href="https://bandajuliancerdan.com/" target="_blank" rel="noopener noreferrer" class="btn-web-ext">Home</a>
+        <a href="https://bandajuliancerdan.com/" target="_blank" rel="noopener noreferrer" class="btn-web-ext">Web oficial</a>
     </div>
 
     <nav class="header-nav" aria-label="Navegación principal">
         <a href="index.html" aria-current="page">Inicio</a>
         <a href="#actuaciones">Actuaciones</a>
-        <a href="templates/catalogo.html">Catálogo</a>
+        <a href="templates/catalogo.html">Repertorio</a>
         <a href="templates/simulacion.html">Simulador</a>
         <a href="templates/musicos.html" id="link-musicos">Portal músico</a>
     </nav>
@@ -822,21 +823,6 @@
 </header>
 
 <main>
-
-    <section id="bloque-pwa-home" class="page-shell">
-        <div class="pwa-home-card">
-            <div>
-                <span class="pwa-home-label">Llévanos contigo</span>
-                <h2>Instala la app y recibe avisos de directo</h2>
-                <p>Te avisaremos únicamente cuando la banda active una actuación en vivo.</p>
-                <div id="estado-pwa" class="pwa-home-status"></div>
-            </div>
-            <div class="pwa-home-actions">
-                <button type="button" id="btn-instalar-app" hidden>Instalar app</button>
-                <button type="button" id="btn-notificaciones-directo">Avisarme del directo</button>
-            </div>
-        </div>
-    </section>
 
     <section class="page-shell">
         <div id="zona-directo" class="directo-banner">
@@ -871,7 +857,7 @@
     <section id="ultima-actuacion" class="page-shell section-block">
         <div class="section-heading">
             <div>
-                <h2>Última actuación destacada</h2>
+                <h2>Última actuación</h2>
                 <p>Accede rápidamente al último repertorio registrado y a su análisis completo.</p>
             </div>
         </div>
@@ -882,7 +868,7 @@
     </section>
 
     <section class="page-shell section-block" id="actuaciones">
-        <div class="section-heading"><div><h2>PRÓXIMAS ACTUACIONES</h2><p>Los próximos conciertos y procesiones de la banda.</p></div></div>
+        <div class="section-heading"><div><h2>Próximas actuaciones</h2><p>Los próximos conciertos y procesiones de la banda.</p></div></div>
         <div id="grid-proximas-home" class="recent-carousel" aria-live="polite"><div class="empty-state">Cargando próximas actuaciones…</div></div>
     </section>
 
@@ -902,7 +888,7 @@
                     id="link-analisis-temporada" href="templates/analisis_general.html?tipo=Semana%20Santa"
                     class="btn-ciclo-completo"
                 >
-                    Analizar ciclo completo 📊
+                    Estadísticas del ciclo
                 </a>
             </div>
 
@@ -936,7 +922,7 @@
         <div class="section-heading">
             <div>
                 <h2>Accesos principales</h2>
-                <p>Navega rápidamente por las herramientas principales de la plataforma.</p>
+                <p>Consulta el repertorio, las estadísticas y el simulador.</p>
             </div>
         </div>
 
@@ -979,6 +965,21 @@
         </div>
     </section>
 
+    <section id="bloque-pwa-home" class="page-shell">
+        <div class="pwa-home-card">
+            <div>
+                <span class="pwa-home-label">Llévanos contigo</span>
+                <h2>Instala la app y recibe avisos de directo</h2>
+                <p>Te avisaremos únicamente cuando la banda active una actuación en vivo.</p>
+                <div id="estado-pwa" class="pwa-home-status"></div>
+            </div>
+            <div class="pwa-home-actions">
+                <button type="button" id="btn-instalar-app" hidden>Instalar app</button>
+                <button type="button" id="btn-notificaciones-directo">Avisarme del directo</button>
+            </div>
+        </div>
+    </section>
+
     <section class="page-shell admin-access">
         <a href="templates/admin.html" id="link-admin-footer">Acceso administración</a>
     </section>
@@ -991,7 +992,7 @@
 <script src="js/share.js"></script>
 <script src="js/pwa.js?v=4"></script>
 <script src="js/config.js"></script>
-<script src="js/hub.js?v=20261222programa"></script>
+<script src="js/hub.js?v=20261222visual"></script>
 <script src="js/recuerdos-home.js?v=1"></script>
 </body>
 </html>

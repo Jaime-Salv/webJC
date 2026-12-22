@@ -637,15 +637,16 @@
         }
     }
     </style>
+<link rel="stylesheet" href="/css/jc-visual.css?v=1">
 </head>
-<body>
+<body data-jc-surface="public" data-jc-page="analisis">
 
     <header class="main-header-pro">
         <div class="header-logo-side">
             <a href="../index.html"><img src="../img/escudo.png" alt="Escudo"></a>
         </div>
         <div class="header-title-side">
-            <h2>AUDITORÍA<span>JULIÁN CERDÁN</span></h2>
+            <h2>Análisis de la actuación<span>Julián Cerdán</span></h2>
         </div>
         <div class="header-action-side">
             <a href="../index.html" class="btn-volver-pro">← Volver</a>
@@ -680,7 +681,7 @@
 
         <div class="layout-dos-columnas">
             <div class="panel-estadisticas">
-                <h3 class="seccion-titulo-jc" style="border:none; margin-bottom: 20px; font-size: 1.4rem;">Métricas Globales</h3>
+                <h3 class="seccion-titulo-jc" style="border:none; margin-bottom: 20px; font-size: 1.4rem;">Resumen de la actuación</h3>
                 <section class="kpi-actuacion">
                     <div class="kpi-card"><span>Marchas</span><strong id="kpi-total">0</strong></div>
                     <div class="kpi-card"><span>Autores</span><strong id="kpi-autores">0</strong></div>
@@ -693,7 +694,7 @@
                 <section id="panel-repeticiones" class="alerta-insight"></section>
 
                 <section class="panel-dispersion">
-                    <h3 class="seccion-titulo-jc" style="border:none; font-size: 1.2rem; margin: 0;">Dispersión y Táctica</h3>
+                    <h3 class="seccion-titulo-jc" style="border:none; font-size: 1.2rem; margin: 0;">Distribución de las marchas</h3>
                     <div class="dispersion-grid">
                         <div class="disp-card">
                             <span class="disp-label">Riqueza Autoral</span>
@@ -738,7 +739,7 @@
 
                 <section id="seccion-debate" class="card-sim" style="margin-top: 30px; border-top: 2px solid var(--color-oro);">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                        <h3 style="color: var(--color-oro); margin: 0;">Análisis de la Comunidad</h3>
+                        <h3 style="color: var(--color-oro); margin: 0;">Opinión de la comunidad</h3>
                         <button id="btn-like-analisis" class="btn-like" style="background: none; border: 1px solid #333; color: white; padding: 8px 15px; border-radius: 20px; cursor: pointer;">
                             ♥ <span id="like-count">0</span>
                         </button>
@@ -778,7 +779,7 @@
     <div class="modal-overlay" id="modal-auth-invitation">
         <div class="modal-content">
             <img src="../img/escudo.png" style="height: 80px; margin-bottom:20px;">
-            <h3 style="color:var(--color-oro); font-size: 1.3rem;">¿QUIERES PARTICIPAR EN EL DEBATE?</h3>
+            <h3 style="color:var(--color-oro); font-size: 1.3rem;">¿Quieres participar en el debate?</h3>
             <p style="font-size:0.9rem; color:#ccc; line-height: 1.6; margin: 15px 0 25px 0;">Para aportar tu análisis técnico o valorar esta cruceta necesitas formar parte de la familia de Julián Cerdán.</p>
             <a href="login.html" class="btn-gold-pro" style="text-decoration:none; display:block; text-align:center;">Unirme / Iniciar Sesión</a>
             <button onclick="cerrarInvitacion()" style="background:none; border:none; color:#555; margin-top:15px; cursor:pointer; font-size: 0.8rem;">Cerrar</button>

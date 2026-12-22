@@ -1021,9 +1021,10 @@
         @media(max-width:650px){ .modal-acciones-marcha{grid-template-columns:1fr;} .acciones-catalogo-fila{min-width:112px;} }
      .btn-spotify-tabla{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 9px;border:1px solid #1db954;border-radius:7px;color:#1ed760;background:#102119;text-decoration:none;font-size:.67rem;font-weight:800}
 </style>
+<link rel="stylesheet" href="/css/jc-visual.css?v=1">
 </head>
 
-<body>
+<body data-jc-surface="public" data-jc-page="catalogo">
 
     <header class="main-header-pro">
         <div class="header-logo-side">
@@ -1033,38 +1034,37 @@
         </div>
 
         <div class="header-title-side">
-            <h2>ARCHIVO MUSICAL<span>JULIÁN CERDÁN</span></h2>
+            <h2>Archivo musical<span>Julián Cerdán</span></h2>
         </div>
 
         <div class="header-action-side">
-            <a href="../index.html" class="btn-volver-pro">← Hub</a>
+            <a href="../index.html" class="btn-volver-pro">← Inicio</a>
         </div>
     </header>
 
     <main class="global-container">
 
         <section class="header-catalogo-title">
-            <h1>Catálogo de Marchas</h1>
+            <h1>Catálogo de marchas</h1>
         </section>
 
         <p class="intro-catalogo">
-            Consulta el archivo musical de la banda. Escucha las marchas en Spotify cuando exista un enlace disponible
-            o pulsar sobre ella para abrir su ficha completa.
+            Busca por título, compositor o dedicatoria. Pulsa una marcha para consultar su ficha completa.
         </p>
 
         <div class="kpi-bar">
             <div class="kpi-box">
-                <span>Muestra (N)</span>
+                <span>Marchas</span>
                 <strong id="kpi-muestra">0</strong>
             </div>
 
             <div class="kpi-box">
-                <span>Media</span>
+                <span>Duración media</span>
                 <strong id="kpi-duracion">0:00</strong>
             </div>
 
             <div class="kpi-box">
-                <span>Cornetas</span>
+                <span>Con cornetas</span>
                 <strong id="kpi-cornetas">0%</strong>
             </div>
 
@@ -1073,7 +1073,7 @@
                 class="btn-analisis-pro"
                 style="display: flex; align-items: center; justify-content: center; text-decoration: none; text-align: center;"
             >
-                Análisis Big Data
+                Análisis del catálogo
             </a>
         </div>
 
@@ -1081,18 +1081,18 @@
             <input type="text" id="filtro-texto" class="input-filtro" placeholder="Buscar título, autor, dedicatoria...">
 
             <select id="filtro-autor" class="input-filtro">
-                <option value="TODOS">Todos los Autores</option>
+                <option value="TODOS">Todos los autores</option>
             </select>
 
             <select id="filtro-estilo" class="input-filtro">
-                <option value="TODOS">Todos los Estilos</option>
-                <option value="CORNETAS">Con Cornetas</option>
-                <option value="SIN_CORNETAS">Sin Cornetas</option>
+                <option value="TODOS">Todos los estilos</option>
+                <option value="CORNETAS">Con cornetas</option>
+                <option value="SIN_CORNETAS">Sin cornetas</option>
             </select>
 
             <div style="display: flex; gap: 10px; width: 100%;">
-                <input type="number" id="filtro-ano-min" class="input-filtro" placeholder="Min Año">
-                <input type="number" id="filtro-ano-max" class="input-filtro" placeholder="Max Año">
+                <input type="number" id="filtro-ano-min" class="input-filtro" placeholder="Desde año">
+                <input type="number" id="filtro-ano-max" class="input-filtro" placeholder="Hasta año">
             </div>
         </div>
 
@@ -1118,7 +1118,7 @@
                 <tbody id="tabla-catalogo-body">
                     <tr>
                         <td colspan="7" style="text-align:center; padding: 40px; color:#666;">
-                            Sincronizando matriz...
+                            Cargando marchas…
                         </td>
                     </tr>
                 </tbody>

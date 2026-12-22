@@ -124,8 +124,9 @@
             .login-card p { margin-bottom: 28px; }
         }
     </style>
+<link rel="stylesheet" href="/css/jc-visual.css?v=1">
 </head>
-<body>
+<body data-jc-surface="public" data-jc-page="login">
 
     <div class="login-card">
         <img src="../img/escudo.png" alt="Escudo Julián Cerdán" class="logo">
@@ -182,7 +183,7 @@
             const { data: { session } } = await clienteSupabase.auth.getSession();
             if (session) {
                 statusDiv.style.color = "#27ae60"; // Verde
-                statusDiv.innerText = "Sesión detectada. Redirigiendo al Hub Principal...";
+                statusDiv.innerText = "Sesión detectada. Volviendo al inicio…";
                 setTimeout(() => {
                     // 2. CORRECCIÓN: Si ya hay sesión, vuelve al index
                     window.location.href = '../index.html';
