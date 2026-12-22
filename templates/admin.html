@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="../css/admin-audit-2.css?v=20261124">
 <link rel="stylesheet" href="../css/admin-refresh.css?v=2">
     <link rel="stylesheet" href="../css/admin-gestion-v2.css?v=gestion2-12">
+<link rel="stylesheet" href="../css/admin-conciertos.css?v=1">
 <style>
 #jc-roll-tools>summary,#jc-roll summary{cursor:pointer;padding:15px 18px;font-weight:600}
 #jc-roll-tools>summary{color:inherit;text-decoration:underline;text-underline-offset:4px}
@@ -503,195 +504,130 @@
 
         <section class="admin-view" data-admin-view="conciertos">
             <div class="admin-view-header">
-                <div>
-                    <span>Programas y publicaciones</span>
-                    <h1>Conciertos</h1>
-                </div>
-                <p>Primero anuncia el concierto y convoca a los músicos. Después añade el programa: será visible al público cuando tenga obras. Al comenzar, pasa el concierto directamente al historial.</p>
+                <div><h1>Conciertos</h1></div>
             </div>
 
-            <div class="card-admin panel-conciertos-admin" id="panel-conciertos-admin">
-            <h3>Datos y programa del concierto</h3>
-
-            <p style="color:#aaa; font-size:0.9rem; margin-top:0;">
-                Al guardar un concierto publicado con fecha, horario y lugar, aparecerá inmediatamente en Próximas actuaciones y se convocará a los músicos. El programa no será accesible hasta que añadas obras. Podrás pasarlo al historial desde aquí.
-            </p>
-
-            <div class="admin-grid-doble">
-                <div>
-                    <label style="font-size:0.65rem; color:#888; text-transform:uppercase; display:block; margin-bottom:6px;">
-                        Conciertos existentes
-                    </label>
-
-                    <select id="select-concierto-admin" class="input-admin" onchange="seleccionarConciertoAdmin()">
-                        <option value="">Cargando conciertos...</option>
-                    </select>
-
-                    <button type="button" class="btn-secundario" onclick="nuevoConciertoAdmin()">
-                        Nuevo concierto
-                    </button>
-
-                    <div id="concierto-actual-admin" class="concierto-box-actual">
-                        <strong>Concierto actual:</strong>
-                        <span id="concierto-actual-texto">Ninguno seleccionado.</span>
+            <div id="panel-conciertos-admin" class="jc-concerts">
+                <select id="select-concierto-admin" hidden aria-label="Seleccionar concierto" onchange="seleccionarConciertoAdmin()">
+                    <option value="">Cargando conciertos...</option>
+                </select>
+                <div id="jc-concert-list">
+                    <div class="jc-concert-toolbar">
+                        <div><h2>Mis conciertos</h2><p>Próximas actuaciones y borradores.</p></div>
+                        <button type="button" class="jc-concert-primary" onclick="nuevoConciertoAdmin()">+ Nuevo concierto</button>
                     </div>
-
-                    <label style="font-size:0.65rem; color:#888; text-transform:uppercase; display:block; margin-bottom:6px;">
-                        Título
-                    </label>
-                    <input type="text" id="concierto-titulo" class="input-admin" placeholder="Ejemplo: Concierto de Navidad">
-
-                    <label style="font-size:0.65rem; color:#888; text-transform:uppercase; display:block; margin-bottom:6px;">
-                        Fecha
-                    </label>
-                    <input type="date" id="concierto-fecha" class="input-admin">
-
-                    <label style="font-size:0.65rem; color:#888; text-transform:uppercase; display:block; margin-bottom:6px;">
-                        Hora
-                    </label>
-                    <input type="time" id="concierto-hora" class="input-admin">
-                    <label for="concierto-fin-hora">Hora de fin prevista (para convocar músicos)</label><input type="time" id="concierto-fin-hora" class="input-admin"><small>Si termina después de medianoche, indica la hora del día siguiente.</small>
-
-                    <label style="font-size:0.65rem; color:#888; text-transform:uppercase; display:block; margin-bottom:6px;">
-                        Lugar
-                    </label>
-                    <input type="text" id="concierto-lugar" class="input-admin" placeholder="Teatro, auditorio, iglesia...">
-
-                    <label style="font-size:0.65rem; color:#888; text-transform:uppercase; display:block; margin-bottom:6px;">
-                        Localidad
-                    </label>
-                    <input type="text" id="concierto-localidad" class="input-admin" placeholder="Sanlúcar de Barrameda">
-
-                    <label style="font-size:0.65rem; color:#888; text-transform:uppercase; display:block; margin-bottom:6px;">
-                        URL actual del cartel
-                    </label>
-                    <input
-                        type="url"
-                        id="concierto-cartel-url"
-                        class="input-admin"
-                        placeholder="Se rellenará automáticamente al subir un cartel"
-                    >
-
-                    <div class="input-file-container">
-                        <label>Subir cartel del concierto</label>
-                        <input type="file" id="concierto-cartel-archivo" accept="image/*">
-                        <p style="color:#777; font-size:0.75rem; margin:10px 0 0;">
-                            Si subes un archivo nuevo, sustituirá la URL actual del cartel al guardar.
-                        </p>
-                    </div>
-
-                    <label style="font-size:0.65rem; color:#888; text-transform:uppercase; display:block; margin-bottom:6px;">
-                        Visibilidad del concierto
-                    </label>
-                    <select id="concierto-estado" class="input-admin">
-                        <option value="Publicado" selected>Publicado · Anunciar próximo concierto</option>
-                        <option value="Borrador">Borrador · No anunciar</option>
-                        <option value="Oculto">Oculto</option>
-                    </select>
-
-                    <label style="font-size:0.65rem; color:#888; text-transform:uppercase; display:block; margin-bottom:6px;">
-                        Descripción general
-                    </label>
-                    <textarea id="concierto-descripcion" class="input-admin textarea-admin" placeholder="Texto introductorio del concierto..."></textarea>
-
-                    <div class="admin-actions-row">
-                        <button type="button" class="btn-send" onclick="guardarConciertoAdmin()">
-                            Guardar concierto
-                        </button>
-
-                        <button type="button" class="btn-secundario" onclick="abrirProgramaConciertoAdmin()">
-                            Ver página pública
-                        </button>
-
-                        <button type="button" class="btn-secundario" onclick="copiarEnlaceConciertoAdmin()">
-                            Copiar enlace
-                        </button>
-
-                        <button type="button" class="btn-secundario" onclick="generarQRConciertoAdmin()">
-                            QR del concierto
-                        </button>
-                    </div>
-
-                    <button id="concierto-empezar-directo" type="button" class="btn-send">Pasar al historial</button>
-                    <button id="concierto-fichaje" type="button" class="btn-send">QR de fichaje de músicos</button>
-
-                    <div id="qr-concierto-admin" class="qr-admin-box">
-                        <canvas id="qr-concierto-canvas"></canvas>
-                        <p id="url-publica-concierto-admin" class="url-publica-admin"></p>
-                    </div>
-
-                    <p id="estado-concierto-admin" style="color:#888; font-size:0.85rem; margin-top:12px;">
-                        Crea o selecciona un concierto.
-                    </p>
+                    <label class="jc-concert-search" for="jc-concert-search"><span>Buscar concierto</span><input id="jc-concert-search" type="search" placeholder="Título, lugar o año" oninput="pintarListadoConciertosAdmin()"></label>
+                    <div id="jc-concert-current" class="jc-concert-list-items" aria-live="polite"><p class="jc-concert-muted">Cargando conciertos…</p></div>
+                    <details class="jc-concert-card jc-concert-history" id="jc-concert-history" hidden>
+                        <summary id="jc-concert-history-title">Histórico</summary>
+                        <div id="jc-concert-past" class="jc-concert-list-items"></div>
+                    </details>
                 </div>
 
-                <div>
-                    <h4 style="color:var(--color-oro); text-transform:uppercase; margin-top:0;">
-                        Programa de obras
-                    </h4>
-
-                    <div class="admin-actions-row" style="flex-wrap:wrap;">
-                        <p id="estado-programa-concierto-admin" aria-live="polite" style="color:#aaa; font-size:0.85rem; width:100%;">Programa oculto por defecto.</p>
-                        <button id="alternar-programa-concierto-admin" type="button" class="btn-send" onclick="alternarProgramaConciertoAdmin()" disabled>Publicar programa</button>
+                <div id="jc-concert-editor" hidden>
+                    <div class="jc-concert-editor-head">
+                        <button type="button" class="jc-concert-back" onclick="volverListadoConciertosAdmin()">← Todos los conciertos</button>
+                        <div class="jc-concert-heading">
+                            <h2 id="jc-concert-editor-title" tabindex="-1">Nuevo concierto</h2>
+                            <span id="jc-concert-status" class="jc-concert-tag" data-state="draft">Borrador</span>
+                        </div>
                     </div>
-                    <p style="color:#aaa; font-size:0.85rem;">
-                        Añade las obras en privado. Pulsa «Publicar programa» cuando quieras mostrarlas en el mismo enlace y QR del concierto.
-                    </p>
+                    <nav class="jc-concert-tabs" aria-label="Edición de concierto">
+                        <button type="button" data-concert-tab="datos" aria-pressed="true" onclick="abrirPestanaConciertoAdmin('datos')">Datos</button>
+                        <button type="button" data-concert-tab="programa" aria-pressed="false" onclick="abrirPestanaConciertoAdmin('programa')" disabled>Repertorio <span id="jc-concert-works-count"></span></button>
+                        <button type="button" data-concert-tab="publicacion" aria-pressed="false" onclick="abrirPestanaConciertoAdmin('publicacion')" disabled>Publicación</button>
+                    </nav>
+                    <p id="estado-concierto-admin" class="jc-concert-feedback" role="status" aria-live="polite"></p>
 
-                    <label style="font-size:0.65rem; color:#888; text-transform:uppercase; display:block; margin-bottom:6px;">
-                        Orden
-                    </label>
-                    <input type="number" id="obra-orden" class="input-admin" placeholder="1">
+                    <section class="jc-concert-card" data-concert-panel="datos">
+                        <form id="jc-concert-data-form" onsubmit="event.preventDefault(); guardarConciertoAdmin(event.submitter?.dataset.estado || undefined)">
+                            <input id="concierto-id" type="hidden">
+                            <input id="concierto-estado" type="hidden" value="Borrador">
+                            <div class="jc-concert-form">
+                                <label class="jc-concert-full">Título<input type="text" id="concierto-titulo" placeholder="Ej. Concierto de aniversario" required></label>
+                                <label class="jc-concert-full">Fecha<input type="date" id="concierto-fecha"></label>
+                                <label>Hora de inicio<input type="time" id="concierto-hora"></label>
+                                <label>Fin previsto<input type="time" id="concierto-fin-hora"></label>
+                                <label>Lugar<input type="text" id="concierto-lugar" placeholder="Teatro, auditorio, iglesia…"></label>
+                                <label>Localidad<input type="text" id="concierto-localidad" placeholder="Sanlúcar de Barrameda"></label>
+                                <label class="jc-concert-full">Descripción (opcional)<textarea id="concierto-descripcion" rows="3" placeholder="Información para el público"></textarea></label>
+                            </div>
+                            <div class="jc-concert-poster">
+                                <img id="jc-concert-poster-preview" alt="Vista previa del cartel" hidden>
+                                <div><label for="concierto-cartel-archivo">Cartel (opcional)</label>
+                                    <input type="file" id="concierto-cartel-archivo" accept="image/*" onchange="previsualizarCartelConciertoAdmin()">
+                                    <details class="jc-concert-details"><summary>Usar una URL de imagen</summary>
+                                        <label for="concierto-cartel-url">Enlace al cartel</label><input type="url" id="concierto-cartel-url" placeholder="https://…" oninput="previsualizarCartelConciertoAdmin()">
+                                    </details>
+                                </div>
+                            </div>
+                            <div class="jc-concert-actions">
+                                <button type="submit" id="jc-concert-save" class="jc-concert-primary">Guardar borrador</button>
+                                <button type="submit" id="jc-concert-announce" data-estado="Publicado">Guardar y anunciar</button>
+                            </div>
+                            <p id="jc-concert-form-help" class="jc-concert-muted">Guarda un borrador con solo el título. Al anunciarlo con fecha, horario y lugar, se convoca a los músicos.</p>
+                        </form>
+                    </section>
 
-                    <label style="font-size:0.65rem; color:#888; text-transform:uppercase; display:block; margin-bottom:6px;">
-                        Título de la obra
-                    </label>
-                    <input type="text" id="obra-titulo" class="input-admin" placeholder="Título de la obra">
+                    <section class="jc-concert-card" data-concert-panel="programa" hidden>
+                        <div class="jc-concert-toolbar">
+                            <div><h3>Obras del repertorio</h3><span id="jc-concert-program-badge" class="jc-concert-tag" data-state="draft">Oculto</span></div>
+                            <button type="button" class="jc-concert-primary" onclick="abrirFormularioObraConciertoAdmin()">+ Añadir obra</button>
+                        </div>
+                        <p id="jc-concert-program-help" class="jc-concert-muted">Las obras permanecen privadas hasta publicar el repertorio.</p>
+                        <form id="jc-concert-work-form" class="jc-concert-work-form" hidden onsubmit="event.preventDefault(); guardarObraConciertoAdmin()">
+                            <h4 id="jc-concert-work-title">Nueva obra</h4>
+                            <div class="jc-concert-form">
+                                <label class="jc-concert-full">Título de la obra<input type="text" id="obra-titulo" required></label>
+                                <label>Compositor<input type="text" id="obra-compositor"></label>
+                                <label>Duración aproximada<input type="text" id="obra-duracion" placeholder="Ej. 7 min"></label>
+                            </div>
+                            <details id="jc-concert-work-details" class="jc-concert-details">
+                                <summary>Más detalles y enlaces</summary>
+                                <div class="jc-concert-form">
+                                    <label>Posición en el programa<input type="number" id="obra-orden" min="1" step="1"></label>
+                                    <label class="jc-concert-full">Descripción<textarea id="obra-descripcion" rows="3"></textarea></label>
+                                    <label>YouTube<input type="url" id="obra-youtube" placeholder="https://…"></label>
+                                    <label>Spotify<input type="text" id="obra-spotify" placeholder="URL o spotify:track:…"></label>
+                                    <label>Enlace externo<input type="url" id="obra-enlace-externo" placeholder="https://…"></label>
+                                    <label>Notas<input type="text" id="obra-notas"></label>
+                                </div>
+                            </details>
+                            <div class="jc-concert-actions">
+                                <button id="jc-concert-work-save" type="submit" class="jc-concert-primary">Añadir obra</button>
+                                <button type="button" onclick="cerrarFormularioObraConciertoAdmin()">Cancelar</button>
+                            </div>
+                        </form>
+                        <div id="lista-obras-concierto-admin" class="jc-concert-list-items" aria-live="polite"></div>
+                        <div class="jc-concert-actions"><button type="button" onclick="abrirPestanaConciertoAdmin('publicacion')">Ir a publicación →</button></div>
+                    </section>
 
-                    <label style="font-size:0.65rem; color:#888; text-transform:uppercase; display:block; margin-bottom:6px;">
-                        Compositor
-                    </label>
-                    <input type="text" id="obra-compositor" class="input-admin" placeholder="Compositor">
-
-                    <label style="font-size:0.65rem; color:#888; text-transform:uppercase; display:block; margin-bottom:6px;">
-                        Duración aproximada
-                    </label>
-                    <input type="text" id="obra-duracion" class="input-admin" placeholder="Ejemplo: 7 min">
-
-                    <label style="font-size:0.65rem; color:#888; text-transform:uppercase; display:block; margin-bottom:6px;">
-                        Descripción de la obra
-                    </label>
-                    <textarea id="obra-descripcion" class="input-admin textarea-admin" placeholder="Descripción para el público..."></textarea>
-
-                    <label style="font-size:0.65rem; color:#888; text-transform:uppercase; display:block; margin-bottom:6px;">
-                        YouTube
-                    </label>
-                    <input type="url" id="obra-youtube" class="input-admin" placeholder="https://www.youtube.com/...">
-
-                    <label style="font-size:0.65rem; color:#888; text-transform:uppercase; display:block; margin-bottom:6px;">
-                        Spotify
-                    </label>
-                    <input type="text" id="obra-spotify" class="input-admin" placeholder="URL o spotify:track:...">
-
-                    <label style="font-size:0.65rem; color:#888; text-transform:uppercase; display:block; margin-bottom:6px;">
-                        Enlace externo
-                    </label>
-                    <input type="url" id="obra-enlace-externo" class="input-admin" placeholder="https://...">
-
-                    <label style="font-size:0.65rem; color:#888; text-transform:uppercase; display:block; margin-bottom:6px;">
-                        Notas
-                    </label>
-                    <input type="text" id="obra-notas" class="input-admin" placeholder="Opcional">
-
-                    <button type="button" class="btn-send" onclick="guardarObraConciertoAdmin()">
-                        Añadir obra al programa
-                    </button>
-
-                    <div id="lista-obras-concierto-admin" class="obras-admin-lista">
-                        <p style="color:#888;">Selecciona un concierto para ver sus obras.</p>
-                    </div>
+                    <section class="jc-concert-card" data-concert-panel="publicacion" hidden>
+                        <div class="jc-concert-publish-row">
+                            <div><h3>Anuncio del concierto</h3><p id="jc-concert-announcement-help" class="jc-concert-muted"></p></div>
+                            <button type="button" id="jc-concert-publish" class="jc-concert-primary" onclick="cambiarAnuncioConciertoAdmin()">Publicar concierto</button>
+                        </div>
+                        <div class="jc-concert-publish-row">
+                            <div><h3>Repertorio público</h3><p id="estado-programa-concierto-admin" class="jc-concert-muted" aria-live="polite"></p></div>
+                            <button type="button" id="alternar-programa-concierto-admin" onclick="alternarProgramaConciertoAdmin()" disabled>Publicar programa</button>
+                        </div>
+                        <div class="jc-concert-publish-row" id="jc-concert-sharing" hidden>
+                            <div><h3>Difusión</h3><p class="jc-concert-muted">El enlace y el QR son los mismos aunque publiques el repertorio más tarde.</p></div>
+                            <div class="jc-concert-actions"><button type="button" onclick="abrirProgramaConciertoAdmin()">Ver página pública</button><button type="button" onclick="copiarEnlaceConciertoAdmin()">Copiar enlace</button><button type="button" onclick="generarQRConciertoAdmin()">Mostrar QR</button></div>
+                        </div>
+                        <div id="qr-concierto-admin" class="qr-admin-box">
+                            <canvas id="qr-concierto-canvas"></canvas>
+                            <p id="url-publica-concierto-admin" class="url-publica-admin"></p>
+                        </div>
+                        <details class="jc-concert-details" id="jc-concert-internal" hidden>
+                            <summary>Gestión interna del concierto</summary>
+                            <div class="jc-concert-actions">
+                                <button id="concierto-fichaje" type="button">QR de fichaje de músicos</button>
+                                <button id="concierto-empezar-directo" type="button">Pasar al historial</button>
+                            </div>
+                        </details>
+                    </section>
                 </div>
-            </div>
             </div>
         </section>
 
@@ -741,7 +677,7 @@
 <script src="../js/admin-banda.js?v=20261222transicion"></script>
 <script src="../js/admin-agenda.js?v=gestion2-6"></script>
 <script src="../js/admin-fechas.js?v=2"></script>
-<script src="../js/admin.js?v=20261222programa"></script>
+<script src="../js/admin.js?v=20261222conciertos2"></script>
 <script src="../js/jc-bitacora.js?v=2"></script>
 <script src="../js/admin-banda-layout.js?v=gestion2-1"></script>
 <!-- Excel se carga bajo demanda al exportar desde Estadísticas. -->

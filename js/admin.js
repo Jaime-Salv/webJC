@@ -1702,480 +1702,365 @@ async function finalizarEvento() {
    MÓDULO 8: GESTIÓN DE CONCIERTOS
 ------------------------------------------------------------ */
 
+const camposConciertoAdmin = ['concierto-id','concierto-titulo','concierto-fecha','concierto-hora','concierto-fin-hora','concierto-lugar','concierto-localidad','concierto-cartel-url','concierto-descripcion','concierto-estado'];
+const camposObraConciertoAdmin = ['obra-orden','obra-titulo','obra-compositor','obra-duracion','obra-descripcion','obra-youtube','obra-spotify','obra-enlace-externo','obra-notas'];
+const ccEl = id => document.getElementById(id);
+let conciertoDatosGuardados = '';
+let conciertoObraGuardada = '';
+let conciertoObrasAdminCache = [];
+let conciertoCargandoObras = false;
+let conciertoObraEditando = null;
+let conciertoCartelPreview = null;
+let guardandoConciertoAdmin = false;
+let guardandoObraAdmin = false;
+let obrasProgramaConciertoAdmin = null;
+let cambiandoProgramaConciertoAdmin = false;
+
+function huellaConciertoAdmin(ids) {
+    return JSON.stringify(ids.map(id => ccEl(id)?.value || ''));
+}
+function hayCambiosConciertoAdmin() {
+    return Boolean(conciertoDatosGuardados && (huellaConciertoAdmin(camposConciertoAdmin) !== conciertoDatosGuardados || ccEl('concierto-cartel-archivo')?.files?.length)
+        || conciertoObraGuardada && !ccEl('jc-concert-work-form')?.hidden && huellaConciertoAdmin(camposObraConciertoAdmin) !== conciertoObraGuardada);
+}
+function puedeCambiarConciertoAdmin() {
+    if (guardandoConciertoAdmin || guardandoObraAdmin || cambiandoProgramaConciertoAdmin) return false;
+    return !hayCambiosConciertoAdmin() || confirm('Hay cambios sin guardar. ¿Descartarlos y continuar?');
+}
+function estadoVisualConciertoAdmin(c) {
+    if (c?.archivado) return ['Archivado','archived'];
+    if (c?.estado === 'Publicado') return ['Publicado','public'];
+    if (c?.estado === 'Oculto') return ['Oculto','draft'];
+    return ['Borrador','draft'];
+}
+function fechaVisualConciertoAdmin(c) {
+    if (!c?.fecha) return 'Sin fecha';
+    const fecha=new Date(c.fecha+'T12:00:00');
+    return Number.isNaN(fecha.getTime()) ? c.fecha : fecha.toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}) + (c.hora ? ' · '+String(c.hora).slice(0,5) : '');
+}
+function pintarListadoConciertosAdmin() {
+    const actual=ccEl('jc-concert-current'), pasado=ccEl('jc-concert-past'), historico=ccEl('jc-concert-history');
+    if(!actual || !pasado || !historico) return;
+    const limpiar=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    const q=limpiar(ccEl('jc-concert-search')?.value).trim();
+    const lista=conciertosAdminCache.filter(c=>limpiar([c.titulo,c.fecha,c.lugar,c.localidad].join(' ')).includes(q));
+    const tarjeta=c=>{
+        const [estado,tipo]=estadoVisualConciertoAdmin(c);
+        return `<button type="button" class="jc-concert-list-row" data-concert-id="${escaparHTML(c.id_concierto)}" onclick="abrirConciertoPorIdAdmin(this.dataset.concertId)"><span><strong>${escaparHTML(c.titulo||'Sin título')}</strong><small>${escaparHTML(fechaVisualConciertoAdmin(c))}${c.lugar?' · '+escaparHTML(c.lugar):''}</small></span><span class="jc-concert-row-end"><span class="jc-concert-tag" data-state="${tipo}">${estado}</span><span aria-hidden="true">›</span></span></button>`;
+    };
+    const abiertos=lista.filter(c=>!c.archivado).sort((a,b)=>(a.fecha||'9999').localeCompare(b.fecha||'9999'));
+    const archivados=lista.filter(c=>c.archivado);
+    actual.innerHTML=abiertos.map(tarjeta).join('') || '<p class="jc-concert-muted">'+(q?'Sin conciertos activos que coincidan.':'No hay conciertos pendientes. Crea uno cuando lo necesites.')+'</p>';
+    pasado.innerHTML=archivados.map(tarjeta).join('');
+    historico.hidden=archivados.length===0;
+    if(q && archivados.length) historico.open=true;
+    ccEl('jc-concert-history-title').textContent='Histórico ('+archivados.length+')';
+}
 async function cargarConciertosAdmin() {
-    const selector = document.getElementById('select-concierto-admin');
-
-    if (!selector) {
-        return;
-    }
-
-    selector.innerHTML = `<option value="">Cargando conciertos...</option>`;
-
+    const selector=ccEl('select-concierto-admin');
+    if(!selector) return;
     try {
-        const { data, error } = await clienteSupabase
-            .from('conciertos')
-            .select('*')
-            .order('fecha', { ascending: false });
-
-        if (error) {
-            throw error;
-        }
-
-        conciertosAdminCache = data || [];
-
-        selector.innerHTML = `<option value="">Seleccionar concierto existente...</option>`;
-
-        conciertosAdminCache.forEach((concierto) => {
-            const option = document.createElement('option');
-            option.value = concierto.id_concierto;
-
-            const fecha = concierto.fecha || 'Sin fecha';
-            const estado = concierto.archivado ? 'Archivado' : (concierto.estado || 'Sin estado');
-
-            option.textContent = `${concierto.titulo} · ${fecha} · ${estado}`;
+        const {data,error}=await clienteSupabase.from('conciertos').select('*').order('fecha',{ascending:false});
+        if(error) throw error;
+        conciertosAdminCache=data||[];
+        selector.innerHTML='<option value="">Seleccionar concierto</option>';
+        conciertosAdminCache.forEach(c=>{
+            const option=document.createElement('option');
+            option.value=c.id_concierto;
+            option.textContent=c.titulo+' · '+fechaVisualConciertoAdmin(c);
             selector.appendChild(option);
         });
-
-    } catch (error) {
-        console.error('Error cargando conciertos:', error);
-        selector.innerHTML = `<option value="">Error cargando conciertos</option>`;
+        selector.value=conciertoAdminActual?.id_concierto||'';
+        pintarListadoConciertosAdmin();
+    } catch(error) {
+        console.error('Error cargando conciertos:',error);
+        if(ccEl('jc-concert-current')) ccEl('jc-concert-current').textContent='No se han podido cargar los conciertos. Recarga para reintentar.';
     }
 }
-
 function abrirNuevoConciertoDesdeBanda() {
     document.querySelector('[data-admin-target="conciertos"]')?.click();
     nuevoConciertoAdmin();
-    document.getElementById('concierto-titulo')?.focus();
 }
-
-function nuevoConciertoAdmin() {
-    setValorAdmin('concierto-fin-hora', '');
-    conciertoAdminActual = null;
-    pintarEstadoProgramaConciertoAdmin();
-
-    const campos = [
-        'concierto-id',
-        'concierto-titulo',
-        'concierto-fecha',
-        'concierto-hora',
-        'concierto-lugar',
-        'concierto-localidad',
-        'concierto-cartel-url',
-        'concierto-descripcion'
-    ];
-
-    campos.forEach((id) => {
-        const campo = document.getElementById(id);
-        if (campo) campo.value = '';
-    });
-
-    const estado = document.getElementById('concierto-estado');
-    if (estado) estado.value = 'Publicado';
-
-    const selector = document.getElementById('select-concierto-admin');
-    if (selector) selector.value = '';
-
-    const estadoTexto = document.getElementById('estado-concierto-admin');
-    if (estadoTexto) {
-        estadoTexto.style.color = '#aaa';
-        estadoTexto.textContent = 'Nuevo concierto: guarda fecha, horario y lugar para anunciarlo. Podrás añadir el programa más adelante.';
-    }
-
+function mostrarEditorConciertoAdmin() {
+    if(ccEl('jc-concert-list')) ccEl('jc-concert-list').hidden=true;
+    if(ccEl('jc-concert-editor')) ccEl('jc-concert-editor').hidden=false;
+}
+function abrirPestanaConciertoAdmin(nombre) {
+    if(!['datos','programa','publicacion'].includes(nombre)) return;
+    if(nombre!=='datos' && !conciertoAdminActual?.id_concierto) return;
+    document.querySelectorAll?.('[data-concert-panel]').forEach(p=>{p.hidden=p.dataset.concertPanel!==nombre;});
+    document.querySelectorAll?.('[data-concert-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.concertTab===nombre)));
+}
+function volverListadoConciertosAdmin() {
+    if(!puedeCambiarConciertoAdmin()) return;
+    conciertoAdminActual=null;
+    conciertoDatosGuardados='';
+    conciertoObraGuardada='';
+    conciertoObrasAdminCache=[];
+    conciertoObraEditando=null;
+    if(ccEl('select-concierto-admin')) ccEl('select-concierto-admin').value='';
+    if(ccEl('jc-concert-editor')) ccEl('jc-concert-editor').hidden=true;
+    if(ccEl('jc-concert-list')) ccEl('jc-concert-list').hidden=false;
+    limpiarQRConciertoAdmin();
     limpiarFormularioObraConciertoAdmin();
-    limpiarQRConciertoAdmin();
-
-    const listaObras = document.getElementById('lista-obras-concierto-admin');
-    if (listaObras) {
-        listaObras.innerHTML = `<p style="color:#888;">Guarda el concierto antes de añadir obras.</p>`;
-    }
-
-    setSiguienteOrdenObra(1);
+    if(ccEl('concierto-cartel-archivo')) ccEl('concierto-cartel-archivo').value='';
+    previsualizarCartelConciertoAdmin('');
+    pintarListadoConciertosAdmin();
 }
-
-function seleccionarConciertoAdmin() {
-    const selector = document.getElementById('select-concierto-admin');
-
-    if (!selector || !selector.value) {
-        nuevoConciertoAdmin();
-        return;
-    }
-
-    const idConcierto = Number(selector.value);
-    const concierto = conciertosAdminCache.find((item) => Number(item.id_concierto) === idConcierto);
-
-    if (!concierto) {
-        alert('No se ha encontrado el concierto seleccionado.');
-        return;
-    }
-
-    conciertoAdminActual = concierto;
-    pintarConciertoAdmin(concierto);
-    cargarObrasConciertoAdmin();
+function nuevoConciertoAdmin() {
+    if(!puedeCambiarConciertoAdmin()) return;
+    conciertoAdminActual=null;
+    conciertoObrasAdminCache=[];
+    conciertoCargandoObras=false;
+    camposConciertoAdmin.forEach(id=>setValorAdmin(id,''));
+    setValorAdmin('concierto-estado','Borrador');
+    if(ccEl('concierto-cartel-archivo')) ccEl('concierto-cartel-archivo').value='';
+    if(ccEl('select-concierto-admin')) ccEl('select-concierto-admin').value='';
+    limpiarFormularioObraConciertoAdmin();
+    cerrarFormularioObraConciertoAdmin(true);
     limpiarQRConciertoAdmin();
-}
-
-function pintarConciertoAdmin(concierto) {
-    setValorAdmin('concierto-id', concierto.id_concierto || '');
-    setValorAdmin('concierto-titulo', concierto.titulo || '');
-    setValorAdmin('concierto-fecha', concierto.fecha || '');
-    setValorAdmin('concierto-hora', concierto.hora ? String(concierto.hora).slice(0, 5) : '');
-    setValorAdmin('concierto-fin-hora', concierto.fin_hora ? String(concierto.fin_hora).slice(0, 5) : '');
-    setValorAdmin('concierto-lugar', concierto.lugar || '');
-    setValorAdmin('concierto-localidad', concierto.localidad || '');
-    setValorAdmin('concierto-cartel-url', concierto.cartel_url || '');
-    setValorAdmin('concierto-estado', concierto.estado || 'Borrador');
-    setValorAdmin('concierto-descripcion', concierto.descripcion || '');
-
+    previsualizarCartelConciertoAdmin('');
+    if(ccEl('lista-obras-concierto-admin')) ccEl('lista-obras-concierto-admin').textContent='';
+    conciertoDatosGuardados=huellaConciertoAdmin(camposConciertoAdmin);
     pintarEstadoProgramaConciertoAdmin();
-    const estadoTexto = document.getElementById('estado-concierto-admin');
-
-    if (estadoTexto) {
-        estadoTexto.style.color = '#d4af37';
-        estadoTexto.textContent = `Concierto cargado: ${concierto.titulo}`;
-    }
+    pintarCabeceraConciertoAdmin();
+    mostrarEditorConciertoAdmin();
+    abrirPestanaConciertoAdmin('datos');
+    mensajeConciertoAdmin('');
+    ccEl('concierto-titulo')?.focus();
 }
-
-async function guardarConciertoAdmin() {
-    const titulo = document.getElementById('concierto-titulo')?.value.trim();
-    const fecha = document.getElementById('concierto-fecha')?.value || null;
-    const hora = document.getElementById('concierto-hora')?.value || null;
-    const lugar = document.getElementById('concierto-lugar')?.value.trim() || null;
-    const localidad = document.getElementById('concierto-localidad')?.value.trim() || null;
-    let cartelUrl = document.getElementById('concierto-cartel-url')?.value.trim() || null;
-    const archivoCartel = document.getElementById('concierto-cartel-archivo')?.files?.[0] || null;
-    const estado = document.getElementById('concierto-estado')?.value || 'Publicado';
-    const descripcion = document.getElementById('concierto-descripcion')?.value.trim() || null;
-
-    const estadoTexto = document.getElementById('estado-concierto-admin');
-
-    if (!titulo) {
-        alert('El concierto necesita un título.');
-        return;
+function abrirConciertoPorIdAdmin(id) {
+    if(ccEl('select-concierto-admin')) ccEl('select-concierto-admin').value=id;
+    seleccionarConciertoAdmin();
+}
+function seleccionarConciertoAdmin() {
+    const selector=ccEl('select-concierto-admin');
+    if(!selector?.value) { nuevoConciertoAdmin(); return; }
+    const concierto=conciertosAdminCache.find(c=>String(c.id_concierto)===String(selector.value));
+    if(!concierto){alert('No se ha encontrado el concierto.');return;}
+    if(!puedeCambiarConciertoAdmin()){selector.value=conciertoAdminActual?.id_concierto||'';return;}
+    conciertoAdminActual=concierto;
+    conciertoObrasAdminCache=[];
+    cerrarFormularioObraConciertoAdmin(true);
+    limpiarQRConciertoAdmin();
+    pintarConciertoAdmin(concierto);
+    mostrarEditorConciertoAdmin();
+    abrirPestanaConciertoAdmin('datos');
+    mensajeConciertoAdmin('');
+    cargarObrasConciertoAdmin();
+}
+function previsualizarCartelConciertoAdmin(url) {
+    const img=ccEl('jc-concert-poster-preview');
+    if(!img) return;
+    if(conciertoCartelPreview){URL.revokeObjectURL(conciertoCartelPreview);conciertoCartelPreview=null;}
+    const file=ccEl('concierto-cartel-archivo')?.files?.[0];
+    if(file?.type.startsWith('image/')) conciertoCartelPreview=URL.createObjectURL(file);
+    const src=conciertoCartelPreview || (typeof url==='string'?url:ccEl('concierto-cartel-url')?.value);
+    img.hidden=!src;
+    if(src) img.src=src; else img.removeAttribute('src');
+}
+function pintarCabeceraConciertoAdmin() {
+    const c=conciertoAdminActual;
+    const [estado,tipo]=estadoVisualConciertoAdmin(c);
+    const tag=ccEl('jc-concert-status');
+    if(tag){tag.textContent=c?estado:'Sin guardar';tag.dataset.state=tipo;}
+    if(ccEl('jc-concert-editor-title')) ccEl('jc-concert-editor-title').textContent=c?.titulo||'Nuevo concierto';
+    document.querySelectorAll?.('[data-concert-tab]').forEach(b=>{b.disabled=b.dataset.concertTab!=='datos'&&!c?.id_concierto;});
+    const save=ccEl('jc-concert-save'),announce=ccEl('jc-concert-announce');
+    if(save) save.textContent=c?'Guardar cambios':'Guardar borrador';
+    if(announce) announce.hidden=Boolean(c);
+    if(ccEl('jc-concert-form-help')) ccEl('jc-concert-form-help').textContent=c?'Los cambios se aplican al guardar. Gestiona la difusión desde Publicación.':'Guarda un borrador con solo el título. Al anunciarlo con fecha, horario y lugar, se convoca a los músicos.';
+    const btn=ccEl('jc-concert-publish');
+    const publicado=c?.estado==='Publicado';
+    if(btn){btn.textContent=publicado?'Retirar anuncio':'Publicar concierto';btn.classList.toggle('jc-concert-primary',!publicado);btn.disabled=!c||guardandoConciertoAdmin;}
+    if(ccEl('jc-concert-announcement-help')) ccEl('jc-concert-announcement-help').textContent=publicado?(c.archivado?'El concierto está en el histórico público.':'Visible en Próximas actuaciones. La convocatoria de músicos está vinculada.'):'No es visible al público. Puedes anunciarlo sin repertorio.';
+    if(ccEl('jc-concert-sharing')) ccEl('jc-concert-sharing').hidden=!publicado;
+    if(ccEl('jc-concert-internal')) ccEl('jc-concert-internal').hidden=!publicado;
+    if(ccEl('concierto-empezar-directo')){ccEl('concierto-empezar-directo').hidden=Boolean(c?.archivado);ccEl('concierto-empezar-directo').disabled=guardandoConciertoAdmin;}
+    if(ccEl('concierto-fichaje'))ccEl('concierto-fichaje').disabled=guardandoConciertoAdmin;
+}
+function pintarConciertoAdmin(c) {
+    for(const [id,value] of Object.entries({'concierto-id':c.id_concierto,'concierto-titulo':c.titulo,'concierto-fecha':c.fecha,'concierto-hora':c.hora?.slice(0,5),'concierto-fin-hora':c.fin_hora?.slice(0,5),'concierto-lugar':c.lugar,'concierto-localidad':c.localidad,'concierto-cartel-url':c.cartel_url,'concierto-estado':c.estado||'Borrador','concierto-descripcion':c.descripcion}))setValorAdmin(id,value??'');
+    if(ccEl('concierto-cartel-archivo'))ccEl('concierto-cartel-archivo').value='';
+    previsualizarCartelConciertoAdmin(c.cartel_url||'');
+    conciertoDatosGuardados=huellaConciertoAdmin(camposConciertoAdmin);
+    pintarCabeceraConciertoAdmin();
+    pintarEstadoProgramaConciertoAdmin(conciertoObrasAdminCache.length);
+}
+function mensajeConciertoAdmin(mensaje,error=false) {
+    const el=ccEl('estado-concierto-admin');
+    if(el){el.textContent=mensaje;el.style.color=error?'#f2a4a4':'var(--jc-muted,#b1b8c2)';}
+}
+async function guardarConciertoAdmin(estadoSolicitado) {
+    if(guardandoConciertoAdmin || cambiandoProgramaConciertoAdmin) return false;
+    const c=conciertoAdminActual;
+    const titulo=ccEl('concierto-titulo')?.value.trim();
+    const fecha=ccEl('concierto-fecha')?.value||null;
+    const hora=ccEl('concierto-hora')?.value||null;
+    const fin_hora=ccEl('concierto-fin-hora')?.value||null;
+    const lugar=ccEl('concierto-lugar')?.value.trim()||null;
+    const localidad=ccEl('concierto-localidad')?.value.trim()||null;
+    const descripcion=ccEl('concierto-descripcion')?.value.trim()||null;
+    let cartel_url=ccEl('concierto-cartel-url')?.value.trim()||null;
+    const archivo=ccEl('concierto-cartel-archivo')?.files?.[0];
+    const estado=estadoSolicitado||c?.estado||'Borrador';
+    const form=ccEl('jc-concert-data-form');
+    if(form?.checkValidity && !form.checkValidity()){abrirPestanaConciertoAdmin('datos');form.reportValidity();return false;}
+    if(!titulo){abrirPestanaConciertoAdmin('datos');mensajeConciertoAdmin('Introduce el título del concierto.',true);ccEl('concierto-titulo')?.focus();return false;}
+    if(!['Borrador','Publicado','Oculto'].includes(estado))return false;
+    if(estado==='Publicado'&&(!fecha||!hora||!fin_hora||!lugar)){
+        abrirPestanaConciertoAdmin('datos');mensajeConciertoAdmin('Para anunciarlo, completa fecha, hora de inicio, fin previsto y lugar.',true);return false;
     }
-
-    if (!['Borrador', 'Publicado', 'Oculto'].includes(estado)) {
-        alert('Estado no válido.');
-        return;
-    }
-
-    if (estado === 'Publicado' && (!fecha || !hora || !document.getElementById('concierto-fin-hora')?.value || !lugar)) {
-        alert('Para anunciar el concierto completa fecha, hora de inicio, hora de fin y lugar. El programa puede añadirse después.');
-        return;
-    }
-
-    if (archivoCartel) {
-        if (!archivoCartel.type.startsWith('image/')) {
-            alert('El cartel debe ser un archivo de imagen.');
-            return;
-        }
-
-        cartelUrl = await subirCartelConciertoAdmin(archivoCartel, titulo);
-    }
-    const datosGuardar = {
-        titulo,
-        fecha,
-        hora,
-        fin_hora: document.getElementById('concierto-fin-hora')?.value || null,
-        lugar,
-        localidad,
-        descripcion,
-        cartel_url: cartelUrl,
-        estado,
-        actualizado_en: new Date().toISOString()
-    };
-
-    if (estadoTexto) {
-        estadoTexto.style.color = '#aaa';
-        estadoTexto.textContent = 'Guardando concierto...';
-    }
-
-    try {
-        let data = null;
-        let error = null;
-
-        if (conciertoAdminActual?.id_concierto) {
-            const respuesta = await clienteSupabase
-                .from('conciertos')
-                .update(datosGuardar)
-                .eq('id_concierto', conciertoAdminActual.id_concierto)
-                .select()
-                .single();
-
-            data = respuesta.data;
-            error = respuesta.error;
-        } else {
-            const respuesta = await clienteSupabase
-                .from('conciertos')
-                .insert([{ ...datosGuardar, programa_publicado: false }])
-                .select()
-                .single();
-
-            data = respuesta.data;
-            error = respuesta.error;
-        }
-
-        if (error) {
-            throw error;
-        }
-
-        conciertoAdminActual = data;
-
+    if(archivo&&!archivo.type.startsWith('image/')){mensajeConciertoAdmin('El cartel debe ser una imagen.',true);return false;}
+    guardandoConciertoAdmin=true;
+    ccEl('jc-concert-data-form')?.querySelectorAll('button[type=submit],input:not([type=hidden]),textarea').forEach(b=>b.disabled=true);
+    pintarCabeceraConciertoAdmin();
+    mensajeConciertoAdmin('Guardando…');
+    try{
+        if(archivo)cartel_url=await subirCartelConciertoAdmin(archivo,titulo);
+        const datos={titulo,fecha,hora,fin_hora,lugar,localidad,descripcion,cartel_url,estado,actualizado_en:new Date().toISOString()};
+        let query=clienteSupabase.from('conciertos');
+        query=c?.id_concierto?query.update(datos).eq('id_concierto',c.id_concierto):query.insert([{...datos,programa_publicado:false}]);
+        const {data,error}=await query.select().single();
+        if(error)throw error;
+        conciertoAdminActual=data;
+        pintarConciertoAdmin(data);
         await cargarConciertosAdmin();
+        if(ccEl('select-concierto-admin'))ccEl('select-concierto-admin').value=data.id_concierto;
         document.dispatchEvent(new Event('agenda:refresh'));
-
-        const selector = document.getElementById('select-concierto-admin');
-        if (selector && conciertoAdminActual?.id_concierto) {
-            selector.value = conciertoAdminActual.id_concierto;
-        }
-
-        pintarConciertoAdmin(conciertoAdminActual);
         await cargarObrasConciertoAdmin();
-        if (estadoTexto) {
-            estadoTexto.style.color = '#27ae60';
-            estadoTexto.textContent = estado === 'Publicado'
-                ? 'Concierto anunciado. ' + (data.programa_publicado ? 'Programa público.' : 'El programa queda privado hasta que pulses «Publicar programa».')
-                : 'Concierto guardado sin anunciar.';
-        }
-
-        const inputCartelArchivo = document.getElementById('concierto-cartel-archivo');
-        if (inputCartelArchivo) {
-            inputCartelArchivo.value = '';
-        }
-
-    } catch (error) {
-        console.error('Error guardando concierto:', error);
-
-        if (estadoTexto) {
-            estadoTexto.style.color = '#ff7070';
-            estadoTexto.textContent = 'No se ha podido guardar el concierto.';
-        }
-
-        alert('Error guardando concierto: ' + error.message);
-    }
-}
-
-// Independiente del estado del anuncio; las obras solo salen a la web al publicar el programa.
-let obrasProgramaConciertoAdmin = null;
-let cambiandoProgramaConciertoAdmin = false;
-function pintarEstadoProgramaConciertoAdmin(numeroObras = null) {
-    obrasProgramaConciertoAdmin = numeroObras;
-    const c = conciertoAdminActual;
-    const texto = document.getElementById('estado-programa-concierto-admin');
-    const btn = document.getElementById('alternar-programa-concierto-admin');
-    if (!texto || !btn) return;
-    const visible = c?.programa_publicado === true;
-    const anunciado = c?.estado === 'Publicado';
-    texto.textContent = !c?.id_concierto ? 'Programa oculto por defecto. Guarda el concierto para empezar.'
-        : visible ? (anunciado ? 'Programa público · Las obras se ven en el enlace del concierto.' : 'Programa autorizado · Solo será visible si publicas el concierto.')
-        : 'Programa oculto · Puedes preparar todas las obras sin mostrarlas al público.';
-    btn.textContent = visible ? 'Ocultar programa' : 'Publicar programa';
-    btn.disabled = cambiandoProgramaConciertoAdmin || !c?.id_concierto ||
-        (!visible && (!anunciado || !(numeroObras > 0)));
-    if (!visible && c?.id_concierto && !anunciado) texto.textContent += ' Publica primero el anuncio.';
-    else if (!visible && anunciado && numeroObras === 0) texto.textContent += ' Añade al menos una obra para publicarlo.';
-}
-
-async function alternarProgramaConciertoAdmin() {
-    const c = conciertoAdminActual;
-    if (!c?.id_concierto || cambiandoProgramaConciertoAdmin) return;
-    const visible = c.programa_publicado !== true;
-    if (visible && (c.estado !== 'Publicado' || !(obrasProgramaConciertoAdmin > 0))) {
-        alert('Publica primero el concierto y añade al menos una obra al programa.');
-        return;
-    }
-    if (!confirm(visible ? '¿Publicar el repertorio? Las obras se mostrarán al público en el enlace y QR del concierto.' : '¿Ocultar el repertorio? El anuncio seguirá visible y no se borrará ninguna obra.')) return;
-    const id = c.id_concierto;
-    cambiandoProgramaConciertoAdmin = true;
-    pintarEstadoProgramaConciertoAdmin(obrasProgramaConciertoAdmin);
-    try {
-        const { data, error } = await clienteSupabase.from('conciertos')
-            .update({ programa_publicado: visible })
-            .eq('id_concierto', id).select('*').single();
-        if (error) throw error;
-        conciertosAdminCache = conciertosAdminCache.map(x => String(x.id_concierto) === String(id) ? data : x);
-        if (String(conciertoAdminActual?.id_concierto) === String(id)) {
-            conciertoAdminActual = data;
-        }
-    } catch (error) {
-        console.error('Error cambiando visibilidad del programa:', error);
-        alert('No se ha podido cambiar la visibilidad del programa. Comprueba la conexión e inténtalo de nuevo.');
-    } finally {
-        cambiandoProgramaConciertoAdmin = false;
+        if(!c) abrirPestanaConciertoAdmin(estado==='Publicado'?'publicacion':'programa');
+        else if(estadoSolicitado) abrirPestanaConciertoAdmin('publicacion');
+        mensajeConciertoAdmin(estado==='Publicado'?'Concierto guardado y anunciado.':estado==='Oculto'?'Anuncio retirado. Se conserva el programa.':'Borrador guardado.');
+        return true;
+    }catch(error){console.error('Error guardando concierto:',error);mensajeConciertoAdmin('No se ha podido guardar: '+error.message,true);return false;}
+    finally{
+        guardandoConciertoAdmin=false;
+        ccEl('jc-concert-data-form')?.querySelectorAll('button[type=submit],input:not([type=hidden]),textarea').forEach(b=>b.disabled=false);
+        pintarCabeceraConciertoAdmin();
         pintarEstadoProgramaConciertoAdmin(obrasProgramaConciertoAdmin);
     }
 }
-
+async function cambiarAnuncioConciertoAdmin() {
+    if(!conciertoAdminActual||guardandoConciertoAdmin)return;
+    if(huellaConciertoAdmin(camposConciertoAdmin)!==conciertoDatosGuardados||ccEl('concierto-cartel-archivo')?.files?.length){abrirPestanaConciertoAdmin('datos');mensajeConciertoAdmin('Guarda primero los cambios de los datos del concierto.',true);return;}
+    const publicado=conciertoAdminActual.estado==='Publicado';
+    if(publicado&&!confirm('¿Retirar el anuncio público? También se cancela la convocatoria vinculada. Se conservan las obras y el histórico.'))return;
+    if(!publicado&&!confirm('¿Publicar el anuncio y convocar a los músicos? El repertorio conserva su visibilidad actual.'))return;
+    await guardarConciertoAdmin(publicado?'Oculto':'Publicado');
+    if(publicado&&conciertoAdminActual?.estado==='Oculto')limpiarQRConciertoAdmin();
+}
+function pintarEstadoProgramaConciertoAdmin(numeroObras=null) {
+    obrasProgramaConciertoAdmin=numeroObras;
+    const c=conciertoAdminActual,texto=ccEl('estado-programa-concierto-admin'),btn=ccEl('alternar-programa-concierto-admin');
+    const visible=c?.programa_publicado===true,anunciado=c?.estado==='Publicado';
+    const badge=ccEl('jc-concert-program-badge'), count=ccEl('jc-concert-works-count');
+    if(count)count.textContent=numeroObras===null?'':'('+numeroObras+')';
+    if(badge){badge.textContent=visible?(anunciado?'Público':'Autorizado'):'Oculto';badge.dataset.state=visible&&anunciado?'public':'draft';}
+    const ayuda=ccEl('jc-concert-program-help');
+    if(ayuda)ayuda.textContent=visible&&anunciado?'Las obras guardadas se muestran en la página pública.':'Puedes preparar las obras en privado y publicarlas cuando decidas.';
+    if(!texto||!btn)return;
+    texto.textContent=visible?(anunciado?'Las obras se muestran en la página pública.':'Solo será visible cuando publiques el anuncio.'):!anunciado?'Publica primero el anuncio del concierto.':numeroObras===0?'Añade al menos una obra para publicar el repertorio.':'Oculto. Publícalo cuando quieras mostrar las obras.';
+    btn.textContent=visible?'Ocultar programa':'Publicar programa';
+    btn.disabled=cambiandoProgramaConciertoAdmin||guardandoConciertoAdmin||!c?.id_concierto||(!visible&&(!anunciado||!(numeroObras>0)));
+}
+async function alternarProgramaConciertoAdmin() {
+    const c=conciertoAdminActual;
+    if(!c?.id_concierto||cambiandoProgramaConciertoAdmin||guardandoConciertoAdmin||guardandoObraAdmin)return;
+    if(conciertoObraGuardada&&!ccEl('jc-concert-work-form')?.hidden&&conciertoObraGuardada!==huellaConciertoAdmin(camposObraConciertoAdmin)){abrirPestanaConciertoAdmin('programa');mensajeConciertoAdmin('Guarda o cancela la edición de la obra antes de cambiar la publicación.',true);return;}
+    const visible=c.programa_publicado!==true;
+    if(visible&&(c.estado!=='Publicado'||!(obrasProgramaConciertoAdmin>0))){alert('Publica primero el concierto y añade al menos una obra.');return;}
+    if(!confirm(visible?'¿Publicar el repertorio en el enlace y QR del concierto?':'¿Ocultar el repertorio? El anuncio seguirá visible y no se borrará ninguna obra.'))return;
+    const id=c.id_concierto;
+    cambiandoProgramaConciertoAdmin=true;
+    pintarEstadoProgramaConciertoAdmin(obrasProgramaConciertoAdmin);
+    try{
+        const {data,error}=await clienteSupabase.from('conciertos').update({programa_publicado:visible}).eq('id_concierto',id).select('*').single();
+        if(error)throw error;
+        conciertosAdminCache=conciertosAdminCache.map(x=>String(x.id_concierto)===String(id)?data:x);
+        if(String(conciertoAdminActual?.id_concierto)===String(id))conciertoAdminActual=data;
+        mensajeConciertoAdmin(visible?'Repertorio publicado.':'Repertorio oculto.');
+    }catch(error){console.error('Error cambiando programa:',error);mensajeConciertoAdmin('No se ha podido cambiar la visibilidad.',true);}
+    finally{cambiandoProgramaConciertoAdmin=false;pintarEstadoProgramaConciertoAdmin(obrasProgramaConciertoAdmin);}
+}
 async function cargarObrasConciertoAdmin() {
-    const lista = document.getElementById('lista-obras-concierto-admin');
-
-    if (!lista) {
-        return;
-    }
-
-    if (!conciertoAdminActual?.id_concierto) {
-        lista.innerHTML = `<p style="color:#888;">Selecciona o guarda un concierto para ver sus obras.</p>`;
-        return;
-    }
-
-    const id = conciertoAdminActual.id_concierto;
+    const lista=ccEl('lista-obras-concierto-admin'),id=conciertoAdminActual?.id_concierto;
+    if(!lista||!id)return;
+    conciertoCargandoObras=true;
     pintarEstadoProgramaConciertoAdmin();
-    lista.innerHTML = `<p style="color:#888;">Cargando obras...</p>`;
-
-    const { data, error } = await clienteSupabase
-        .from('concierto_obras')
-        .select('*')
-        .eq('id_concierto', id)
-        .order('orden', { ascending: true });
-
-    if (String(conciertoAdminActual?.id_concierto) !== String(id)) return;
-    if (error) {
-        console.error('Error cargando obras:', error);
-        lista.innerHTML = `<p style="color:#ff7070;">No se han podido cargar las obras.</p>`;
-        return;
-    }
-
-    const obras = data || [];
-    pintarEstadoProgramaConciertoAdmin(obras.length);
-
-    if (obras.length === 0) {
-        lista.innerHTML = `<p style="color:#888;">Este concierto todavía no tiene obras añadidas.</p>`;
-        setSiguienteOrdenObra(1);
-        return;
-    }
-
-    lista.innerHTML = obras.map((obra) => `
-        <div class="obra-admin-item">
-            <div class="obra-admin-num">#${escaparHTML(obra.orden)}</div>
-
-            <div>
-                <div class="obra-admin-titulo">${escaparHTML(obra.titulo || 'Obra sin título')}</div>
-                <div class="obra-admin-sub">
-                    ${escaparHTML(obra.compositor || 'Compositor no indicado')}
-                    ${obra.duracion_aprox ? ' · ' + escaparHTML(obra.duracion_aprox) : ''}
-                </div>
-            </div>
-
-            <button type="button" class="btn-mini-danger" onclick="eliminarObraConciertoAdmin(${obra.id_obra})">
-                Eliminar
-            </button>
-        </div>
-    `).join('');
-
-    const ultimoOrden = Math.max(...obras.map((obra) => Number(obra.orden) || 0));
-    setSiguienteOrdenObra(ultimoOrden + 1);
+    lista.innerHTML='<p class="jc-concert-muted">Cargando obras…</p>';
+    try{
+        const {data,error}=await clienteSupabase.from('concierto_obras').select('*').eq('id_concierto',id).order('orden',{ascending:true});
+        if(String(conciertoAdminActual?.id_concierto)!==String(id))return;
+        if(error)throw error;
+        conciertoObrasAdminCache=data||[];
+        pintarEstadoProgramaConciertoAdmin(conciertoObrasAdminCache.length);
+        lista.innerHTML=conciertoObrasAdminCache.map(obra=>`<article class="jc-concert-work-row"><span class="jc-concert-order">${escaparHTML(obra.orden)}</span><div><strong>${escaparHTML(obra.titulo||'Sin título')}</strong><small>${escaparHTML(obra.compositor||'Compositor no indicado')}${obra.duracion_aprox?' · '+escaparHTML(obra.duracion_aprox):''}</small></div><div class="jc-concert-actions"><button type="button" data-obra-id="${escaparHTML(obra.id_obra)}" onclick="abrirFormularioObraConciertoAdmin(this.dataset.obraId)">Editar</button><button type="button" class="jc-concert-danger" data-obra-id="${escaparHTML(obra.id_obra)}" onclick="eliminarObraConciertoAdmin(this.dataset.obraId)">Eliminar</button></div></article>`).join('')||'<p class="jc-concert-muted">Todavía no hay obras. Añádelas cuando tengas el repertorio.</p>';
+        if(ccEl('jc-concert-work-form')?.hidden)setSiguienteOrdenObra(siguienteOrdenConciertoAdmin());
+    }catch(error){if(String(conciertoAdminActual?.id_concierto)!==String(id))return;console.error('Error cargando obras:',error);lista.textContent='No se han podido cargar las obras. Vuelve a abrir el concierto.';pintarEstadoProgramaConciertoAdmin();}
+    finally{if(String(conciertoAdminActual?.id_concierto)===String(id))conciertoCargandoObras=false;}
 }
-
+function siguienteOrdenConciertoAdmin(){return Math.max(0,...conciertoObrasAdminCache.map(o=>Number(o.orden)||0))+1;}
+function abrirFormularioObraConciertoAdmin(id) {
+    if(!conciertoAdminActual?.id_concierto||conciertoCargandoObras||guardandoObraAdmin||guardandoConciertoAdmin)return;
+    if(obrasProgramaConciertoAdmin===null){mensajeConciertoAdmin('No se han cargado las obras. Vuelve a abrir el concierto.',true);return;}
+    if(!ccEl('jc-concert-work-form')?.hidden&&conciertoObraGuardada!==huellaConciertoAdmin(camposObraConciertoAdmin)&&!confirm('¿Descartar los cambios de esta obra?'))return;
+    const obra=id?conciertoObrasAdminCache.find(o=>String(o.id_obra)===String(id)):null;
+    if(id&&!obra)return;
+    limpiarFormularioObraConciertoAdmin();
+    conciertoObraEditando=obra?.id_obra??null;
+    const campos={'obra-orden':obra?.orden??siguienteOrdenConciertoAdmin(),'obra-titulo':obra?.titulo,'obra-compositor':obra?.compositor,'obra-duracion':obra?.duracion_aprox,'obra-descripcion':obra?.descripcion,'obra-youtube':obra?.enlace_youtube,'obra-spotify':obra?.enlace_spotify,'obra-enlace-externo':obra?.enlace_externo,'obra-notas':obra?.notas};
+    Object.entries(campos).forEach(([k,v])=>setValorAdmin(k,v??''));
+    conciertoObraGuardada=huellaConciertoAdmin(camposObraConciertoAdmin);
+    ccEl('jc-concert-work-title').textContent=obra?'Editar obra':'Nueva obra';
+    ccEl('jc-concert-work-save').textContent=obra?'Guardar obra':'Añadir obra';
+    ccEl('jc-concert-work-details').open=false;
+    ccEl('jc-concert-work-form').hidden=false;
+    ccEl('obra-titulo')?.focus();
+}
+function cerrarFormularioObraConciertoAdmin(forzar=false) {
+    if(!forzar&&guardandoObraAdmin)return;
+    if(!forzar&&conciertoObraGuardada&&conciertoObraGuardada!==huellaConciertoAdmin(camposObraConciertoAdmin)&&!confirm('¿Descartar los cambios de esta obra?'))return;
+    if(ccEl('jc-concert-work-form'))ccEl('jc-concert-work-form').hidden=true;
+    conciertoObraEditando=null;conciertoObraGuardada='';
+    limpiarFormularioObraConciertoAdmin();
+    setSiguienteOrdenObra(siguienteOrdenConciertoAdmin());
+}
 async function guardarObraConciertoAdmin() {
-    if (!conciertoAdminActual?.id_concierto) {
-        alert('Primero guarda o selecciona un concierto.');
-        return;
-    }
-
-    const orden = Number(document.getElementById('obra-orden')?.value);
-    const titulo = document.getElementById('obra-titulo')?.value.trim();
-    const compositor = document.getElementById('obra-compositor')?.value.trim() || null;
-    const duracion = document.getElementById('obra-duracion')?.value.trim() || null;
-    const descripcion = document.getElementById('obra-descripcion')?.value.trim() || null;
-    const youtube = document.getElementById('obra-youtube')?.value.trim() || null;
-    const spotify = document.getElementById('obra-spotify')?.value.trim() || null;
-    const enlaceExterno = document.getElementById('obra-enlace-externo')?.value.trim() || null;
-    const notas = document.getElementById('obra-notas')?.value.trim() || null;
-
-    if (!orden || orden <= 0) {
-        alert('Introduce un orden válido.');
-        return;
-    }
-
-    if (!titulo) {
-        alert('La obra necesita un título.');
-        return;
-    }
-
-    try {
-        const { error } = await clienteSupabase
-            .from('concierto_obras')
-            .insert([{
-                id_concierto: conciertoAdminActual.id_concierto,
-                orden,
-                titulo,
-                compositor,
-                descripcion,
-                duracion_aprox: duracion,
-                enlace_youtube: youtube,
-                enlace_spotify: spotify,
-                enlace_externo: enlaceExterno,
-                notas,
-                actualizado_en: new Date().toISOString()
-            }]);
-
-        if (error) {
-            throw error;
-        }
-
-        limpiarFormularioObraConciertoAdmin();
+    const id=conciertoAdminActual?.id_concierto;
+    if(!id||guardandoObraAdmin||guardandoConciertoAdmin)return;
+    const leer=id=>String(ccEl(id)?.value??'').trim()||null;
+    const orden=Number(leer('obra-orden')),titulo=leer('obra-titulo');
+    if(!titulo||!Number.isInteger(orden)||orden<1){mensajeConciertoAdmin('La obra necesita un título y una posición válida.',true);return;}
+    const data={orden,titulo,compositor:leer('obra-compositor'),duracion_aprox:leer('obra-duracion'),descripcion:leer('obra-descripcion'),enlace_youtube:leer('obra-youtube'),enlace_spotify:leer('obra-spotify'),enlace_externo:leer('obra-enlace-externo'),notas:leer('obra-notas'),actualizado_en:new Date().toISOString()};
+    guardandoObraAdmin=true;
+    const btn=ccEl('jc-concert-work-save');if(btn)btn.disabled=true;
+    try{
+        let query=clienteSupabase.from('concierto_obras');
+        query=conciertoObraEditando!==null?query.update(data).eq('id_obra',conciertoObraEditando).eq('id_concierto',id):query.insert([{...data,id_concierto:id}]);
+        const {error}=await query;if(error)throw error;
+        cerrarFormularioObraConciertoAdmin(true);
         await cargarObrasConciertoAdmin();
-
-    } catch (error) {
-        console.error('Error guardando obra:', error);
-        alert('Error guardando obra: ' + error.message);
-    }
+        mensajeConciertoAdmin('Obra guardada.');
+    }catch(error){console.error('Error guardando obra:',error);mensajeConciertoAdmin('No se ha podido guardar la obra: '+error.message,true);}
+    finally{guardandoObraAdmin=false;if(btn)btn.disabled=false;}
 }
-
 async function eliminarObraConciertoAdmin(idObra) {
-    if (!idObra) {
-        return;
-    }
-
-    const confirmar = confirm('¿Eliminar esta obra del programa?');
-
-    if (!confirmar) {
-        return;
-    }
-
-    try {
-        const { error } = await clienteSupabase
-            .from('concierto_obras')
-            .delete()
-            .eq('id_obra', idObra);
-
-        if (error) {
-            throw error;
-        }
-
+    const id=conciertoAdminActual?.id_concierto;
+    if(!id||!idObra||guardandoObraAdmin||guardandoConciertoAdmin||!conciertoObrasAdminCache.some(o=>String(o.id_obra)===String(idObra)))return;
+    if(!confirm('¿Eliminar esta obra del programa?'))return;
+    guardandoObraAdmin=true;
+    try{
+        const {error}=await clienteSupabase.from('concierto_obras').delete().eq('id_obra',idObra).eq('id_concierto',id);
+        if(error)throw error;
+        if(String(conciertoObraEditando)===String(idObra))cerrarFormularioObraConciertoAdmin(true);
         await cargarObrasConciertoAdmin();
-
-    } catch (error) {
-        console.error('Error eliminando obra:', error);
-        alert('No se ha podido eliminar la obra: ' + error.message);
-    }
+        mensajeConciertoAdmin('Obra eliminada.');
+    }catch(error){console.error('Error eliminando obra:',error);mensajeConciertoAdmin('No se ha podido eliminar la obra.',true);}
+    finally{guardandoObraAdmin=false;}
 }
-
-function limpiarFormularioObraConciertoAdmin() {
-    const ids = [
-        'obra-orden',
-        'obra-titulo',
-        'obra-compositor',
-        'obra-duracion',
-        'obra-descripcion',
-        'obra-youtube',
-        'obra-spotify',
-        'obra-enlace-externo',
-        'obra-notas'
-    ];
-
-    ids.forEach((id) => {
-        const campo = document.getElementById(id);
-        if (campo) campo.value = '';
-    });
-}
-
-function setSiguienteOrdenObra(orden) {
-    const inputOrden = document.getElementById('obra-orden');
-
-    if (inputOrden) {
-        inputOrden.value = orden;
-    }
-}
+function limpiarFormularioObraConciertoAdmin(){camposObraConciertoAdmin.forEach(id=>setValorAdmin(id,''));}
+function setSiguienteOrdenObra(orden){setValorAdmin('obra-orden',orden);}
 
 function obtenerUrlPublicaConciertoAdmin() {
     if (!conciertoAdminActual?.id_concierto) {

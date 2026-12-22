@@ -8,7 +8,7 @@ const src = (file) => fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 function contexto(file, resolver) {
   const elements = new Map(), calls = [];
   const document = { addEventListener(){}, getElementById(id) {
-    if (!elements.has(id)) elements.set(id,{innerHTML:'',textContent:'',value:'',style:{}});
+    if (!elements.has(id)) elements.set(id,{innerHTML:'',textContent:'',value:'',style:{},dataset:{}});
     return elements.get(id);
   }};
   const clienteSupabase = {from(table) {

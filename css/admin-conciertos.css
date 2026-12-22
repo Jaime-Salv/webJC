@@ -1,0 +1,77 @@
+/* Conciertos: una sola superficie, navegación contextual y controles táctiles. */
+.jc-concerts{--cc-bg:var(--jc-panel,#171b21);--cc-edge:var(--jc-edge,#343943);--cc-text:var(--jc-text,#f4f4f1);--cc-muted:var(--jc-muted,#b1b8c2);--cc-gold:var(--jc-gold,#c6a463);color:var(--cc-text);max-width:950px;margin:0 auto}
+.jc-concerts *{box-sizing:border-box;min-width:0}
+.jc-concerts [hidden]{display:none!important}
+.jc-concerts h2,.jc-concerts h3,.jc-concerts h4{margin:0;color:var(--cc-text);text-transform:none;letter-spacing:normal;font-weight:650;overflow-wrap:anywhere}
+.jc-concerts h2{font-size:clamp(20px,3vw,26px)}.jc-concerts h3{font-size:16px}.jc-concerts h4{font-size:15px;margin-bottom:14px}
+.jc-concerts p{margin:4px 0;line-height:1.55;font-size:13px;color:var(--cc-muted)}
+.jc-concert-muted{color:var(--cc-muted);font-size:13px;overflow-wrap:anywhere}
+.jc-concert-toolbar,.jc-concert-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.jc-concert-toolbar{margin-bottom:16px}
+.jc-concert-heading{margin:10px 0 16px}
+.jc-concerts button{margin:0;border:1px solid var(--cc-edge);border-radius:8px;min-height:44px;background:#222831;color:var(--cc-text);padding:10px 14px;cursor:pointer;font:inherit;font-size:13px;line-height:1.3;text-transform:none;letter-spacing:normal;white-space:normal}
+.jc-concerts button:hover:not(:disabled){border-color:var(--cc-gold)}
+.jc-concerts button:disabled{opacity:.45;cursor:not-allowed}
+.jc-concerts .jc-concert-primary{background:var(--cc-gold);border-color:var(--cc-gold);color:#17130a;font-weight:700}
+.jc-concerts .jc-concert-back{background:transparent;color:var(--cc-muted);border:0;padding:8px 0}
+.jc-concerts button:focus-visible,.jc-concerts input:focus-visible,.jc-concerts textarea:focus-visible,.jc-concerts summary:focus-visible{outline:2px solid var(--cc-gold);outline-offset:3px}
+.jc-concert-card{padding:clamp(14px,3vw,24px);background:var(--cc-bg);border:1px solid var(--cc-edge);border-radius:12px;margin:0 0 14px}
+.jc-concerts label{display:grid;gap:7px;color:var(--cc-muted);font-size:13px;line-height:1.4;margin:0;letter-spacing:normal;text-transform:none}
+.jc-concerts input:not([type=hidden]),.jc-concerts textarea{width:100%;border:1px solid #414650;border-radius:8px;background:#0e1117;color:var(--cc-text);font:inherit;font-size:16px!important;padding:11px 12px;min-height:44px;max-width:100%;color-scheme:dark;margin:0}
+.jc-concerts input[type=file]{padding:8px;font-size:13px!important}
+.jc-concerts textarea{min-height:88px;resize:vertical}
+.jc-concert-search{max-width:440px;margin-bottom:14px!important}
+.jc-concert-list-items{display:grid;gap:8px}
+.jc-concerts .jc-concert-list-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;background:var(--cc-bg);border-radius:10px;border:1px solid var(--cc-edge);text-align:left;width:100%}
+.jc-concert-list-row strong{display:block;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.jc-concert-list-row small{display:block;font-size:12px;color:var(--cc-muted);margin-top:5px;line-height:1.4;overflow-wrap:anywhere}
+.jc-concert-row-end{display:flex;align-items:center;gap:10px;flex-shrink:0;color:var(--cc-muted)}
+.jc-concert-tag{display:inline-flex;align-items:center;line-height:1.3;font-size:11px;font-weight:600;white-space:normal;border-radius:6px;border:1px solid #525b68;padding:5px 8px;color:#ccd4de;background:#252b35;flex-shrink:0}
+.jc-concert-tag[data-state=public]{color:#a7e4ba;border-color:#487857;background:#1a3024}
+.jc-concert-tag[data-state=archived]{color:#ccb995;border-color:#6b5b3e;background:#2c271f}
+.jc-concert-history{margin-top:16px;padding:14px}
+.jc-concerts summary{font-size:13px;color:var(--cc-muted);cursor:pointer;padding:10px 0;line-height:1.4;font-weight:600}
+.jc-concert-history .jc-concert-list-items{margin-top:10px}
+.jc-concert-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border:1px solid var(--cc-edge);border-radius:10px;padding:4px;background:#10141a;margin-bottom:14px}
+.jc-concert-tabs button{border-color:transparent;background:transparent;color:var(--cc-muted);padding:10px 5px}
+.jc-concert-tabs button[aria-pressed=true]{background:#30291d;border-color:#6b5630;color:var(--jc-gold-soft,#e9cf9b);font-weight:700}
+.jc-concert-feedback:empty{display:none}.jc-concert-feedback{margin:0 0 12px!important;font-weight:600}
+.jc-concert-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.jc-concert-full{grid-column:1/-1}
+.jc-concert-poster{display:flex;gap:16px;align-items:flex-start;padding:16px 0;border-top:1px solid var(--cc-edge);margin-top:18px}
+.jc-concert-poster>div{flex:1}
+.jc-concert-poster img{width:100px;height:135px;object-fit:contain;background:#10141a;border:1px solid var(--cc-edge);border-radius:8px}
+.jc-concert-details{color:var(--cc-muted);border-top:1px solid var(--cc-edge);margin-top:12px;padding-top:5px}
+.jc-concert-details .jc-concert-form{margin-top:10px}
+.jc-concert-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:16px}
+.jc-concert-actions button{flex:0 1 auto}
+.jc-concert-work-form{background:#12171e;padding:16px;border:1px solid var(--cc-edge);border-radius:10px;margin:16px 0}
+.jc-concert-work-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--cc-edge)}
+.jc-concert-work-row .jc-concert-actions{margin:0}
+.jc-concert-work-row strong{font-size:14px;overflow-wrap:anywhere;display:block}
+.jc-concert-work-row small{display:block;color:var(--cc-muted);font-size:12px;margin-top:4px;overflow-wrap:anywhere}
+.jc-concert-order{font-weight:700;color:var(--cc-gold);font-size:14px;text-align:center}
+.jc-concerts .jc-concert-danger{color:#f2a4a4;background:transparent}
+.jc-concert-publish-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center;padding:16px 0;border-bottom:1px solid var(--cc-edge)}
+.jc-concert-publish-row:first-child{padding-top:0}
+.jc-concert-publish-row>div:first-child{flex:1 1 270px}
+.jc-concert-publish-row .jc-concert-actions{margin:0}
+.jc-concerts .qr-admin-box{background:#11161e;border-color:var(--cc-edge)}
+@media(max-width:600px){
+ .jc-concert-toolbar{align-items:flex-start;flex-wrap:wrap}
+ .jc-concert-toolbar>.jc-concert-primary{width:100%}
+ .jc-concert-list-row{gap:7px!important;padding:12px!important}
+ .jc-concert-row-end{gap:5px;max-width:110px}
+ .jc-concert-heading{align-items:flex-start}
+ .jc-concert-heading .jc-concert-tag{max-width:110px}
+ .jc-concert-form{gap:12px 8px}
+ .jc-concert-form label:not(.jc-concert-full):has(input[type=text]:not(#obra-duracion),input[type=url]){grid-column:1/-1}
+ .jc-concert-actions button{flex:1 1 125px}
+ .jc-concert-poster{gap:9px}
+ .jc-concert-poster img{width:75px;height:100px}
+ .jc-concert-work-row{grid-template-columns:24px minmax(0,1fr)}
+ .jc-concert-work-row .jc-concert-actions{grid-column:2;justify-content:flex-start}
+ .jc-concert-work-row .jc-concert-actions button{flex:0 1 auto;padding:10px 12px}
+ .jc-concert-publish-row>button,.jc-concert-publish-row .jc-concert-actions{width:100%}
+}
+.admin-view[data-admin-view=conciertos]:has(#jc-concert-editor:not([hidden]))>.jc-v2-actions:has([data-jc-route=agenda]){display:none}
