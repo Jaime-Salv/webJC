@@ -116,7 +116,9 @@ body[data-jc-page="home"] .section-block {padding-top:46px;}
 body[data-jc-page="home"] .section-heading {margin-bottom:20px;}
 body[data-jc-page="home"] .section-heading h2 {font-family:var(--jc-serif);font-weight:400;font-size:clamp(1.7rem,2.7vw,2.25rem);}
 body[data-jc-page="home"] .section-heading p {font-size:.91rem;margin-top:7px;}
-body[data-jc-page="home"] :is(.latest-card,.quick-card,.tarjeta-compartible,.tarjeta-procesion-home,.proxima-card,.pwa-home-card,.empty-state,.stat-pill) {background:var(--jc-panel);border-color:var(--jc-edge);border-radius:12px;box-shadow:none;}
+body[data-jc-page="home"] :is(.latest-card,.quick-card,.tarjeta-compartible,.proxima-card,.pwa-home-card,.empty-state,.stat-pill) {background:var(--jc-panel);border-color:var(--jc-edge);border-radius:12px;box-shadow:none;}
+/* Mantener el encuadre original de las fotos de las actuaciones. El fondo abreviado reiniciaba size y position. */
+body[data-jc-page="home"] .tarjeta-procesion-home {background-color:var(--jc-panel);background-size:cover;background-position:center;background-repeat:no-repeat;border-color:var(--jc-edge);border-radius:12px;box-shadow:none;}
 body[data-jc-page="home"] .latest-card {grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:0;}
 body[data-jc-page="home"] .latest-concert .latest-image {background-size:contain;background-repeat:no-repeat;background-color:#1b1c19;}
 body[data-jc-page="home"] .latest-content {padding:clamp(24px,4vw,42px);}
@@ -223,7 +225,7 @@ body[data-jc-surface="portal"] :is(.portal-heading h1,.portal-welcome h2,.portal
 body[data-jc-page="home"] .latest-content p {margin:0 0 18px;line-height:1.55;color:var(--jc-muted);}
 body[data-jc-page="home"] :is(.proxima-type,.card-content h3,.btn-compartir-card) {text-transform:none;letter-spacing:0;font-weight:650;}
 body[data-jc-page="home"] .btn-compartir-card {border-radius:8px;box-shadow:none;background:#191a17cc;border-color:#62625a;font-size:.81rem;}
-body[data-jc-page="home"] .card-gradient {background:linear-gradient(to top,rgba(17,18,16,.97) 0%,rgba(17,18,16,.65) 42%,rgba(17,18,16,.06) 80%);}
+body[data-jc-page="home"] .card-gradient {background:linear-gradient(to top,rgba(0,0,0,.94),rgba(0,0,0,.25),transparent);}
 
 body[data-jc-page="catalogo"] .kpi-bar {grid-template-columns:repeat(3,minmax(0,1fr));}
 body[data-jc-page="catalogo"] .favoritas-bar {padding:0 15px;}
