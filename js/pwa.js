@@ -220,7 +220,7 @@
 (() => {
     const ruta = window.location.pathname.toLowerCase().replace(/\/$/, '') || '/';
     const paginasConNavegacion = new Set([
-        '/', '/index.html',
+        // La portada ya tiene su propia barra de navegación móvil.
         '/templates/catalogo', '/templates/catalogo.html',
         '/templates/comunidad', '/templates/comunidad.html',
         '/templates/simulacion', '/templates/simulacion.html',
