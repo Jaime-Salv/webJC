@@ -461,6 +461,7 @@ function pintarSpotify(spotifyUri) {
         return;
     }
 
+    contenedor.replaceChildren();
     if (!spotifyUri || String(spotifyUri).trim() === '') {
         return;
     }
