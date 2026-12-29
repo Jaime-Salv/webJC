@@ -1,3 +1,46 @@
+function jcChicotas(rows){
+ const groups=[];
+ let open=null;
+ for(const r of rows){
+  const kind=r.tipo||r.kind;
+  delete r.chicota;
+  delete r.tramo;
+  if(kind==='Recogida'){open=null;continue}
+  if(kind==='Marcha'||kind==='Tambor'){
+   if(!open){
+    open={n:groups.length+1,start:r,m:0,t:0};
+    groups.push(open);
+   }
+   if(kind==='Marcha')open.m++;else open.t++;
+   r.chicota=open.n;
+  }else if(kind==='Parada'&&open){
+   open.end=r;
+   r.chicota=open.n;
+   open=null;
+  }
+ }
+ const closed=groups.filter(g=>g.end);
+ const sum=closed.reduce((v,g)=>v+g.m,0);
+ const at=r=>r.started??Date.parse(r.instante);
+ for(const g of groups){
+  g.type=g.m?(g.t?'Mixta':'Musical'):'A tambor';
+  if(!g.end)continue;
+  g.ms=at(g.end)-at(g.start);
+  const sec=Math.max(0,Math.floor(g.ms/1000));
+  const duration=[Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(n=>String(n).padStart(2,'0')).join(':');
+  g.end.tramo=g.type+' · '+g.m+' marcha'+(g.m===1?'':'s')+' · '+duration;
+ }
+ const lines=['Chicotás cerradas · '+closed.length+(open?' · 1 en curso':'')+(groups.length-closed.length-(open?1:0)?' · Hay tramos sin parada':'')];
+ if(closed.length){
+  const drum=closed.filter(g=>!g.m).length,mixed=closed.filter(g=>g.t&&g.m).length;
+  lines.push('Musicales '+(closed.length-drum-mixed)+' · Mixtas '+mixed+' · A tambor '+drum+' ('+Math.round(100*drum/closed.length)+' %)');
+  const sorted=closed.slice().sort((a,b)=>a.ms-b.ms);
+  const fmt=ms=>Math.floor(ms/60000)+' min '+Math.floor(ms/1000%60)+' s';
+  lines.push((sum/closed.length).toLocaleString('es-ES',{maximumFractionDigits:2})+(sum===closed.length?' marcha':' marchas')+' por chicotá · Media '+fmt(closed.reduce((a,g)=>a+g.ms,0)/closed.length));
+  if(closed.length>1)lines.push('Más corta #'+sorted[0].n+' · '+fmt(sorted[0].ms)+' / Más larga #'+sorted.at(-1).n+' · '+fmt(sorted.at(-1).ms));
+ }
+ return lines;
+}
 // Registro interno. Ningún evento de este módulo se añade al listado público.
 (()=>{
 const $=id=>document.getElementById(id), db=clienteSupabase, fase=()=>$('inp-fase-marcha').value;
@@ -77,11 +120,11 @@ function paint(){
  if(gaps.length)stats.push('Entre inicios · media '+span((time(ms.at(-1))-time(ms[0]))/gaps.length)+' · máximo '+span(Math.max(...gaps)));
  const list=$('jc-list'),bar=$('jc-track');list.replaceChildren();bar.replaceChildren();
  const a=time(rows[0]||{}),range=time(rows.at(-1)||{})-a;
+ stats.push(...jcChicotas(rows));
  const phases={};
  let current=null;
  for(const r of rows){
  delete r.duration;
- if(r.tipo==='Parada'&&current&&current.tipo!=='Parada')current.duration=span(time(r)-time(current));
  if(['Marcha','Tambor','Parada'].includes(r.tipo)){
  const p=phases[r.fase||'Sin fase']??={Marcha:0,Tambor:0,Parada:0};p[r.tipo]++;current=r
  }else if(r.tipo==='Fin'){
@@ -92,7 +135,7 @@ function paint(){
  for(const [f,v] of Object.entries(phases))stats.push(f+' · '+v.Marcha+' marchas, '+v.Tambor+' a tambor, '+v.Parada+' paradas');
  $('jc-stats').textContent=rows.length?stats.join('\n'):'Sin registros horarios.';
  for(const r of rows){
- const text=local(r).slice(5,10)+' '+clock(r)+' · '+label(r)+' · '+(r.fase||'')+(r.duration?' · '+r.duration:'')+(r.calle?' · '+r.calle:r.gps_lat!=null?' · Sin calle':'')+(r.gps_m!=null?' · ±'+Math.ceil(r.gps_m)+' m'+(r.gps_m>30?' · Revisar':''):'')+(r.nota?' · '+r.nota:'');
+ const text=local(r).slice(5,10)+' '+clock(r)+' · '+(r.chicota?'Chicotá '+r.chicota+' · ':'')+label(r)+(r.tramo?' · '+r.tramo:'')+' · '+(r.fase||'')+(r.duration?' · '+r.duration:'')+(r.calle?' · '+r.calle:r.gps_lat!=null?' · Sin calle':'')+(r.gps_m!=null?' · ±'+Math.ceil(r.gps_m)+' m'+(r.gps_m>30?' · Revisar':''):'')+(r.nota?' · '+r.nota:'');
  const b=button(text,()=>edit(r)),col=colors[r.tipo]||'#cbadff';
  b.style.borderLeft='5px solid '+col;list.prepend(b);
  const dot=button('',()=>edit(r));dot.title=text;dot.setAttribute('aria-label',text);
@@ -112,7 +155,7 @@ function edit(r){
  const note=document.createElement('textarea');note.placeholder='Nota privada';note.maxLength=500;note.value=r.nota||'';
  const road=document.createElement('input');
  road.placeholder='Calle y localidad';road.maxLength=240;road.value=r.calle||'';
- const caption=document.createElement('label');caption.textContent='Calle y localidad · privado';caption.append(road);
+ const caption=document.createElement('label');caption.textContent=r.tipo==='Marcha'?'Calle y localidad · visible en directo':'Calle y localidad · privado';caption.append(road);
  d.append(title,dt,note,caption,button('Guardar cambios',()=>{if(dt.value)change(r,{instante:dt.value===local(r)?r.instante:new Date(dt.value).toISOString(),nota:note.value,...(road.value!==(r.calle||"")?{calle:road.value.trim()}:{})})}));
  if(r.tipo!=='Marcha')d.append(button('Anular registro',()=>confirm('¿Anular este registro privado?')&&change(r,{anulado:true})));
  else{

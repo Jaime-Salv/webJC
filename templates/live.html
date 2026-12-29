@@ -260,6 +260,7 @@
             margin-bottom: 8px;
         }
 
+        .ml-lugar:not([hidden]) {display:block;margin-top:6px;color:#edcf8b;font-size:14px;line-height:1.4;overflow-wrap:anywhere;white-space:normal}
         .ml-info {
             flex: 1;
             min-width: 0;
@@ -417,8 +418,8 @@
 
             <div class="live-resumen" aria-label="Resumen del directo">
                 <div class="live-resumen-item">
-                    <span>Ahora</span>
-                    <strong id="live-ahora">Esperando</strong>
+                    <span>Última marcha</span>
+                    <strong id="live-ahora">Esperando</strong><small class="ml-lugar" id="live-lugar" hidden></small>
                 </div>
                 <div class="live-resumen-item">
                     <span>Interpretadas</span>
@@ -443,6 +444,6 @@
 <script src="../js/analytics.js"></script>
 <script src="../js/pwa.js?v=4"></script>
 <script src="../js/config.js"></script>
-<script src="../js/live.js?v=4"></script>
+<script src="../js/live.js?v=calle1"></script>
 </body>
 </html>

@@ -40,6 +40,9 @@ async function inicializarDirecto() {
     await cargarChat();
 
     activarSuscripcionesRealtime();
+    setInterval(actualizarMarcas,45000);
+    document.addEventListener('visibilitychange',actualizarMarcas);
+    window.addEventListener('online',cargarMarchas);
     prepararEventosChat();
     window.addEventListener('online', actualizarConexionDirecto);
     window.addEventListener('offline', actualizarConexionDirecto);
@@ -152,6 +155,24 @@ async function cargarCatalogoEnMemoria() {
     catalogoMaestro = data || [];
 }
 
+let consultaMarcas=0, reintentoMarcas;
+async function actualizarMarcas(){
+    if(document.hidden||!navigator.onLine||!idProcesion)return;
+    const campos=document.querySelectorAll('[data-marca-live]');
+    if(!campos.length)return;
+    const turno=++consultaMarcas;
+    try{
+        const {data,error}=await clienteSupabase.rpc('jc_directo_marcas',{p_id:Number(idProcesion)});
+        if(error||turno!==consultaMarcas)return;
+        const marcas=new Map(data.map(r=>[String(r.id_registro),[r.hora,r.calle].filter(Boolean).join(' · ')]));
+        for(const campo of campos){
+            const label=marcas.get(campo.dataset.marcaLive)||'';
+            if(campo.textContent!==label)campo.textContent=label;
+            campo.hidden=!label;
+        }
+    }catch{ /* El repertorio sigue disponible si falla la consulta. */ }
+}
+
 async function cargarMarchas() {
     const contenedor = document.getElementById('timeline-contenedor');
 
@@ -190,6 +211,14 @@ async function cargarMarchas() {
     }
 
     limpiarElemento(contenedor);
+    ++consultaMarcas;
+    clearTimeout(reintentoMarcas);
+    const cabecera=document.getElementById('live-lugar');
+    if(cabecera){
+        cabecera.hidden=true;
+        cabecera.textContent='';
+        delete cabecera.dataset.marcaLive;
+    }
 
     if (error && !usandoCache) {
         console.error('Error cargando marchas:', error);
@@ -219,7 +248,7 @@ async function cargarMarchas() {
         fase.className = 'ml-fase';
 
         if (esLaUltima) {
-            fase.textContent = `🔴 SONANDO AHORA: ${textoSeguro(registro.fase)}`;
+            fase.textContent = `ÚLTIMA MARCHA · ${textoSeguro(registro.fase)}`;
         } else {
             fase.textContent = `INTERPRETADA · ${textoSeguro(registro.fase)}`;
         }
@@ -242,11 +271,19 @@ async function cargarMarchas() {
             info.appendChild(autor);
         }
 
+        const lugar=document.createElement('small');
+        lugar.className='ml-lugar';
+        lugar.hidden=true;
+        lugar.dataset.marcaLive=registro.id_registro;
+        if(esLaUltima&&cabecera)cabecera.dataset.marcaLive=registro.id_registro;
+        info.appendChild(lugar);
         card.appendChild(info);
         card.appendChild(orden);
 
         contenedor.appendChild(card);
     });
+    actualizarMarcas();
+    reintentoMarcas=setTimeout(actualizarMarcas,8500);
 }
 
 function actualizarConexionDirecto() {
