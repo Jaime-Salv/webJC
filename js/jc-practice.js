@@ -70,6 +70,7 @@ function runPractice(catalog){
    const li=document.createElement('li'),time=document.createElement('time'),desc=document.createElement('span');
    time.textContent=r.time;desc.textContent=(r.kind==='Marcha'?display(r):r.kind+(r.text?' · '+r.text:''))+' · '+r.phase;
    li.append(time,desc);
+   if(r.place)desc.textContent+=" · "+r.place;
    if(r.pending){const p=document.createElement('b');p.textContent='Pendiente';li.append(p)}
    $('timeline').append(li);
   }
@@ -78,8 +79,30 @@ function runPractice(catalog){
   if(editing)phase.value=savedPhase;
   editing=null;selected=null;search.value='';syncAuthor();$('picks').replaceChildren();
  }
+ let seq=0,enabled=false;
+ function gps(on){
+   enabled=on;
+   $('gps').textContent=on?'Desactivar ubicación':'Registrar ubicación';
+   $('gpsInfo').textContent=on?'Buscando posición…':'GPS apagado';
+   parent.postMessage({jcPractice:on?'start':'stop'},'*');
+ }
+ $('gps').onclick=()=>gps(!enabled);
+ window.addEventListener('message',e=>{
+   if(e.source!==parent||e.data?.jcPractice!=='result'||!enabled)return;
+   const {token,label,denied}=e.data;
+   const row=rows.find(r=>r.token===token&&token);
+   if(token&&!row)return;
+   if(row){row.place=label;paint()}
+   if(denied)gps(false);
+   $('gpsInfo').textContent=label;
+ });
  function record(kind,text='',author=''){
   const ok=model.record(kind,phase.value,text,author);
+  if(ok&&enabled&&kind!=='Nota'){
+   rows.at(-1).token=++seq;
+   rows.at(-1).place='Buscando posición…';
+   parent.postMessage({jcPractice:'capture',token:seq},'*');
+  }
   status(ok?kind+(model.offline?' pendiente · corte simulado':' registrada en la simulación'):kind+' ya registrada.');
   paint();
  }
@@ -119,12 +142,12 @@ function runPractice(catalog){
  $('reset').onclick=()=>{$('confirm').hidden=false;$('keep').focus()};
  $('keep').onclick=()=>{$('confirm').hidden=true};
  $('clear').onclick=()=>{
-  model.reset();clearInput();phases();$('notes').hidden=true;$('noteValue').value='';$('confirm').hidden=true;
+  gps(false);model.reset();clearInput();phases();$('notes').hidden=true;$('noteValue').value='';$('confirm').hidden=true;
   status('Simulación reiniciada.');paint();window.scrollTo(0,0);
  };
  phases();paint();
 }
-const page="<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'\">\n<style>\n*{box-sizing:border-box}body{margin:0;background:#0e1219;color:#f8f6f1;font:15px/1.4 system-ui,sans-serif;color-scheme:dark}main{max-width:680px;margin:auto;padding:12px 12px calc(24px + env(safe-area-inset-bottom))}button,select,input{font:inherit;color:inherit;min-height:46px;background:#212a36;border:1px solid #414e60;border-radius:10px;padding:8px;min-width:0}button{cursor:pointer;touch-action:manipulation;font-weight:600;font-size:14px}button:active{background:#465366}button:disabled{opacity:.48;cursor:default}input,select{width:100%;font-size:16px;background:#0b1017}button:focus-visible,input:focus,select:focus{outline:2px solid #ecce87}small,summary,label,#source{color:#c1cad6;font-size:13px}strong,li,output{overflow-wrap:anywhere}summary{cursor:pointer;padding:12px 0;font-weight:600}p{margin:6px 0}section,details{margin:10px 0;padding:12px;background:#171e28;border:1px solid #303b48;border-radius:14px}details{padding-block:3px}details[open]{padding-bottom:12px}.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.row>*{min-width:0}.row button{flex-shrink:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end;margin-top:8px}.grid button{font-size:15px}.gold{color:#1d170c;background:#e8c273;border-color:#e8c273}.big button{font-size:18px;min-height:58px}.blue{background:#32485f;border-color:#7192ae}.sub{grid-template-columns:repeat(4,minmax(0,1fr))}.sub button{font-size:13px;padding:4px;line-height:1.2;overflow-wrap:anywhere}#network[aria-pressed=true]{color:#ffe0ac;background:#533616}#status{display:block;color:#a6e2cb;font-size:13px;margin:6px 0;min-height:18px}#last{display:block;font-size:17px}#picks{display:grid;gap:4px;max-height:172px;overflow:auto}#picks button{text-align:left;font-weight:400}.wide{width:100%;margin-top:8px}#timeline{list-style:none;padding:0;margin:0}li{display:flex;gap:10px;align-items:baseline;border-top:1px solid #344050;padding:10px 0;font-size:14px}time{font-size:12px;color:#bdc8d6;font-variant-numeric:tabular-nums}li span{flex:1}li b{color:#f6cb80;font-size:11px}#counts{font-size:13px;color:#f1ce86}#reset{color:#ffc1b4}#phase{margin-top:3px}#query{margin-top:5px}#stats{padding-top:8px}#stats h3{margin:0 0 6px;font-size:16px}[hidden]{display:none!important}@media(max-width:365px){.sub{grid-template-columns:1fr 1fr}.row button{font-size:12px}.row{gap:5px}section{padding:9px}}\n</style></head>\n<body><main>\n<div class=\"row\"><span id=\"counts\"></span><button id=\"network\" aria-pressed=\"false\">Simular corte</button></div>\n<output id=\"status\" role=\"status\">Pulsa Salida para comenzar o añade una marcha.</output>\n<details><summary>Cómo practicar · tipo de procesión</summary>\n<label>Tipo<select id=\"type\"><option>Semana Santa</option><option>Gloria</option></select></label>\n<p>Marca Salida, añade dos marchas seguidas y pulsa Tambor. Simula un corte, registra una parada y recupera la conexión. Comprueba el historial y marca Recogida.</p>\n<small>La cola es ficticia. Nada se envía al recuperar la conexión. Al cerrar o recargar se borra todo.</small></details>\n<section>\n<div class=\"row\"><div><small id=\"head\">Última marcha confirmada</small><strong id=\"last\">Sin marchas</strong></div><button id=\"edit\" disabled>Corregir</button></div>\n</section>\n<section>\n<label for=\"query\" id=\"label\">Siguiente marcha</label>\n<input id=\"query\" type=\"search\" placeholder=\"Nº de repertorio o título\" autocomplete=\"off\" maxlength=\"160\" enterkeyhint=\"done\">\n<div id=\"picks\"></div><small id=\"source\"></small><label id=\"authorField\" hidden>Autor o compositor · opcional<input id=\"author\" maxlength=\"300\" autocomplete=\"off\" placeholder=\"Autor o compositor (opcional)\"></label>\n<div class=\"grid\"><label>Fase<select id=\"phase\"></select></label><button class=\"gold\" id=\"add\">Añadir</button></div>\n<button id=\"cancel\" class=\"wide\" hidden>Cancelar corrección</button>\n</section>\n<section><strong>Registro privado</strong> <small id=\"latest\"></small>\n<div class=\"grid big\"><button data-mark=\"Tambor\" class=\"gold\">Tambor</button><button data-mark=\"Parada\" class=\"blue\">Parada</button></div>\n<div class=\"grid sub\"><button data-mark=\"Salida\">Salida</button><button data-mark=\"Fin de tramo\">Fin de tramo</button><button id=\"note\">Nota</button><button data-mark=\"Recogida\">Recogida</button></div>\n<div id=\"notes\" hidden><input class=\"wide\" aria-label=\"Nota privada\" placeholder=\"Nota de práctica\" maxlength=\"500\" id=\"noteValue\"><button id=\"saveNote\" class=\"wide\">Guardar nota</button></div>\n<button id=\"undo\" class=\"wide\">Deshacer última marca privada</button>\n<small>Fin de tramo y Recogida no cierran el ensayo.</small></section>\n<section id=\"stats\"><h3>Historial de práctica</h3><p id=\"summary\"></p><ol id=\"timeline\"></ol></section>\n<button id=\"reset\" class=\"wide\">Reiniciar simulación</button><div id=\"confirm\" hidden><p>¿Borrar todos los registros de práctica?</p><div class=\"grid\"><button id=\"keep\">Cancelar</button><button id=\"clear\">Sí, reiniciar</button></div></div>\n</main>";
+const page="<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'\">\n<style>\n*{box-sizing:border-box}body{margin:0;background:#0e1219;color:#f8f6f1;font:15px/1.4 system-ui,sans-serif;color-scheme:dark}main{max-width:680px;margin:auto;padding:12px 12px calc(24px + env(safe-area-inset-bottom))}button,select,input{font:inherit;color:inherit;min-height:46px;background:#212a36;border:1px solid #414e60;border-radius:10px;padding:8px;min-width:0}button{cursor:pointer;touch-action:manipulation;font-weight:600;font-size:14px}button:active{background:#465366}button:disabled{opacity:.48;cursor:default}input,select{width:100%;font-size:16px;background:#0b1017}button:focus-visible,input:focus,select:focus{outline:2px solid #ecce87}small,summary,label,#source{color:#c1cad6;font-size:13px}strong,li,output{overflow-wrap:anywhere}summary{cursor:pointer;padding:12px 0;font-weight:600}p{margin:6px 0}section,details{margin:10px 0;padding:12px;background:#171e28;border:1px solid #303b48;border-radius:14px}details{padding-block:3px}details[open]{padding-bottom:12px}.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.row>*{min-width:0}.row button{flex-shrink:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end;margin-top:8px}.grid button{font-size:15px}.gold{color:#1d170c;background:#e8c273;border-color:#e8c273}.big button{font-size:18px;min-height:58px}.blue{background:#32485f;border-color:#7192ae}.sub{grid-template-columns:repeat(4,minmax(0,1fr))}.sub button{font-size:13px;padding:4px;line-height:1.2;overflow-wrap:anywhere}#network[aria-pressed=true]{color:#ffe0ac;background:#533616}#status{display:block;color:#a6e2cb;font-size:13px;margin:6px 0;min-height:18px}#last{display:block;font-size:17px}#picks{display:grid;gap:4px;max-height:172px;overflow:auto}#picks button{text-align:left;font-weight:400}.wide{width:100%;margin-top:8px}#timeline{list-style:none;padding:0;margin:0}li{display:flex;gap:10px;align-items:baseline;border-top:1px solid #344050;padding:10px 0;font-size:14px}time{font-size:12px;color:#bdc8d6;font-variant-numeric:tabular-nums}li span{flex:1}li b{color:#f6cb80;font-size:11px}#counts{font-size:13px;color:#f1ce86}#reset{color:#ffc1b4}#phase{margin-top:3px}#query{margin-top:5px}#stats{padding-top:8px}#stats h3{margin:0 0 6px;font-size:16px}[hidden]{display:none!important}@media(max-width:365px){.sub{grid-template-columns:1fr 1fr}.row button{font-size:12px}.row{gap:5px}section{padding:9px}}\n</style></head>\n<body><main>\n<div class=\"row\"><span id=\"counts\"></span><button id=\"network\" aria-pressed=\"false\">Simular corte</button></div>\n<output id=\"status\" role=\"status\">Pulsa Salida para comenzar o añade una marcha.</output>\n<details><summary>Cómo practicar · tipo de procesión</summary>\n<label>Tipo<select id=\"type\"><option>Semana Santa</option><option>Gloria</option></select></label>\n<p>Marca Salida, añade dos marchas seguidas y pulsa Tambor. Simula un corte, registra una parada y recupera la conexión. Comprueba el historial y marca Recogida.</p>\n<small>La cola es ficticia. Nada se envía al recuperar la conexión. Al cerrar o recargar se borra todo.</small></details>\n<section>\n<div class=\"row\"><div><small id=\"head\">Última marcha confirmada</small><strong id=\"last\">Sin marchas</strong></div><button id=\"edit\" disabled>Corregir</button></div>\n</section>\n<section>\n<label for=\"query\" id=\"label\">Siguiente marcha</label>\n<input id=\"query\" type=\"search\" placeholder=\"Nº de repertorio o título\" autocomplete=\"off\" maxlength=\"160\" enterkeyhint=\"done\">\n<div id=\"picks\"></div><small id=\"source\"></small><label id=\"authorField\" hidden>Autor o compositor · opcional<input id=\"author\" maxlength=\"300\" autocomplete=\"off\" placeholder=\"Autor o compositor (opcional)\"></label>\n<div class=\"grid\"><label>Fase<select id=\"phase\"></select></label><button class=\"gold\" id=\"add\">Añadir</button></div>\n<button id=\"cancel\" class=\"wide\" hidden>Cancelar corrección</button>\n</section>\n<section><strong>Registro privado</strong> <small id=\"latest\"></small><div style=\"margin:12px 0\"><button type=\"button\" class=\"wide\" id=\"gps\">Registrar ubicación</button><small id=\"gpsInfo\" role=\"status\">GPS apagado</small><small>GPS real · Photon recibe las coordenadas para buscar la calle. © OpenStreetMap. Se borra al salir.</small></div>\n<div class=\"grid big\"><button data-mark=\"Tambor\" class=\"gold\">Tambor</button><button data-mark=\"Parada\" class=\"blue\">Parada</button></div>\n<div class=\"grid sub\"><button data-mark=\"Salida\">Salida</button><button data-mark=\"Fin de tramo\">Fin de tramo</button><button id=\"note\">Nota</button><button data-mark=\"Recogida\">Recogida</button></div>\n<div id=\"notes\" hidden><input class=\"wide\" aria-label=\"Nota privada\" placeholder=\"Nota de práctica\" maxlength=\"500\" id=\"noteValue\"><button id=\"saveNote\" class=\"wide\">Guardar nota</button></div>\n<button id=\"undo\" class=\"wide\">Deshacer última marca privada</button>\n<small>Fin de tramo y Recogida no cierran el ensayo.</small></section>\n<section id=\"stats\"><h3>Historial de práctica</h3><p id=\"summary\"></p><ol id=\"timeline\"></ol></section>\n<button id=\"reset\" class=\"wide\">Reiniciar simulación</button><div id=\"confirm\" hidden><p>¿Borrar todos los registros de práctica?</p><div class=\"grid\"><button id=\"keep\">Cancelar</button><button id=\"clear\">Sí, reiniciar</button></div></div>\n</main>";
 function cachedTitles(){
  try{
   const cache=JSON.parse(localStorage.getItem('jc_repertorio_activo_cache_v1'));
@@ -138,12 +161,48 @@ function practicePage(items){
 }
 const launch=document.getElementById('jc-practice-start'),box=document.getElementById('jc-practice'),frame=document.getElementById('jc-practice-frame');
 if(!launch||!box||!frame)return;
+async function street(p){
+   const url=new URL('https://photon.komoot.io/reverse');
+   url.search=new URLSearchParams({lat:p.gps_lat.toFixed(5),lon:p.gps_lon.toFixed(5),limit:3,radius:0.06});
+   const res=await fetch(url,{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(6000)});
+   if(!res.ok)throw Error();
+   for(const {properties:a} of (await res.json()).features){
+     const road=a.street||(a.osm_key==='highway'&&a.name);
+     if(road)return [road,a.city||a.town||a.village].filter(Boolean).join(' · ').slice(0,240);
+   }
+   return null;
+ }
+
+let session;
+window.addEventListener('message',e=>{
+ if(!box.open||e.source!==frame.contentWindow||active())return;
+ const action=e.data?.jcPractice;
+ if(action==='stop'){session=null;return}
+ if(action==='start')session={};
+ else if(action!=='capture'||!session||!Number.isSafeInteger(e.data.token))return;
+ const current=session, token=action==='start'?0:e.data.token;
+ const send=(label,denied=false)=>{
+   if(box.open&&session===current&&!active())frame.contentWindow.postMessage({jcPractice:'result',token,label,denied},'*');
+ };
+ const fail=err=>send(err.code===1?'Permiso denegado. Revisa la ubicación del sitio.':'Sin posición GPS',err.code===1);
+ try{
+   navigator.geolocation.getCurrentPosition(async p=>{
+     if(session!==current||!box.open)return;
+     const {latitude:gps_lat,longitude:gps_lon,accuracy}=p.coords;
+     const precision=' · ±'+Math.ceil(accuracy)+' m';
+     if(!token)return send('GPS activo'+precision);
+     let road;
+     try{road=await street({gps_lat,gps_lon})}catch{}
+     send((road||'Calle sin identificar')+precision);
+   },fail,{enableHighAccuracy:true,maximumAge:4000,timeout:8500});
+ }catch{send('Ubicación no disponible',true)}
+});
 function active(){return !!procesionActiva||document.getElementById('jc-live').classList.contains('live-on')}
 function leave(){
  if(confirm('¿Salir de la simulación y borrar esta práctica?'))box.close();
 }
 box.addEventListener('cancel',e=>{e.preventDefault();leave()});
-box.addEventListener('close',()=>{frame.removeAttribute('srcdoc');document.body.classList.remove('jc-practicing');launch.focus()});
+box.addEventListener('close',()=>{session=null;frame.removeAttribute('srcdoc');document.body.classList.remove('jc-practicing');launch.focus()});
 document.getElementById('jc-practice-close').onclick=leave;
 launch.onclick=()=>{
  if(active()){alert('Hay un directo activo. El simulador solo está disponible fuera del directo.');return}
