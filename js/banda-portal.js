@@ -55,22 +55,62 @@ window.JCPortal=(()=>{
   $('bp-today-refresh').onclick=()=>run(todayView);$('bp-today').onclick=e=>{const b=e.target.closest('[data-today-select],[data-today-qr]');if(b)document.dispatchEvent(new CustomEvent(b.dataset.todayQr?'banda:qr-evento':'banda:select',{detail:b.dataset.todayQr||b.dataset.todaySelect}));};
   document.addEventListener('banda:detalle',e=>run(()=>adminDetail(e.detail)));document.addEventListener('agenda:refresh',()=>run(todayView));run(todayView);document.addEventListener('jc:operation',e=>{if(e.detail==='control')run(todayView);});setInterval(()=>{if(!document.hidden&&document.querySelector('[data-admin-view="banda"].activa')&&!document.querySelector('[data-operation-panel="control"]')?.hidden)run(todayView);},30000);
   $('bp-detail-close').onclick=()=>$('bp-editor').hidden=true;$('bp-detail-form').onsubmit=e=>{e.preventDefault();run(async()=>{const b=e.submitter;b.disabled=true;try{const data=Object.fromEntries(new FormData(e.target));data.convocatoria=B.madridISO(data.convocatoria);const goals={};for(const line of data.objetivos.split('\n').filter(x=>x.trim())){const m=line.match(/^(.+):\s*(\d+)\s*$/);if(!m||+m[2]>200)throw Error('Escribe los objetivos como «Clarinete: 6», de 0 a 200.');if(Object.keys(goals).some(k=>normal(k)===normal(m[1])))throw Error('No repitas el mismo instrumento en los objetivos.');goals[m[1].trim()]=+m[2];}data.objetivos=goals;await rpc('detalle',data);$('bp-editor').hidden=true;document.dispatchEvent(new CustomEvent('banda:select',{detail:data.evento_id}));document.dispatchEvent(new Event('agenda:refresh'));B.notice('Ficha práctica guardada. Los músicos recibirán un aviso del cambio.');}finally{b.disabled=false;}});};
+  let records=[];
+  const legend='1 = asistencia registrada. 0 = sin presencia registrada, incluidos los casos sin fichaje o sin convocatoria.';
+  function matrix(rows,kind){
+   const events=records.filter(r=>r.event.tipo===kind);
+   const date=new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',dateStyle:'short'});
+   const labels=events.map(({event},i)=>(i+1)+'. '+date.format(new Date(event.inicio))+' · '+event.titulo);
+   const present=events.map(r=>new Set(r.rows.filter(p=>p.estado==='presente').map(p=>p.id)));
+   const body=rows.map(p=>{
+    const values=present.map(ids=>Number(ids.has(p.id)));
+    return [p.nombre,p.instrumento,...values,values.reduce((a,b)=>a+b,0)];
+   });
+   return {head:['Músico','Instrumento',...labels,'Total'],body};
+  }
+  function showReport(kind,download){
+   const rows=reports.filter(r=>r.tipo===kind);
+   const grid=kind!=='ensayo'&&rows.length?matrix(rows,kind):null;
+   const tr=(cells,tag)=>'<tr>'+cells.map((v,i)=>'<'+tag+' style="padding:8px;text-align:'+(i<2?'left':'center')+';min-width:'+(i<2?145:95)+'px;white-space:normal">'+E(String(v??''))+'</'+tag+'>').join('')+'</tr>';
+   $('bp-report').innerHTML=grid?'<p>'+legend+'</p><div style="overflow:auto;max-height:65vh;max-width:100%;contain:inline-size"><table style="width:max-content"><thead style="position:sticky;top:0;background:#252525;color:white">'+tr(grid.head,'th')+'</thead><tbody>'+grid.body.map(row=>tr(row,'td')).join('')+'</tbody></table></div>':reportHTML(rows);
+   if(download&&rows.length)download(rows,kind,grid);
+  }
+  function matrixPDF(JsPDF,grid,kind){
+   const doc=new JsPDF({orientation:'landscape',unit:'mm',format:'a3'});
+   if(!doc.autoTable)throw Error('No se ha cargado el módulo de tablas PDF.');
+   const {desde,hasta}=f.elements;
+   const title=kind==='actuacion'?'Actuaciones':'Eventos extraordinarios';
+   const n=grid.head.length-3;
+   for(let i=0;i<n;i+=12){
+    if(i)doc.addPage();
+    const part=row=>[...row.slice(0,2),...row.slice(2+i,2+Math.min(i+12,n)),row.at(-1)];
+    doc.autoTable({head:[part(grid.head)],body:grid.body.map(part),margin:{top:30,left:12,right:12,bottom:13},startY:30,
+     styles:{fontSize:8,cellPadding:1.6,halign:'center',valign:'middle'},
+     headStyles:{fillColor:[36,42,49]},columnStyles:{0:{cellWidth:60,halign:'left'},1:{cellWidth:35,halign:'left'},[Math.min(12,n-i)+2]:{cellWidth:16,fontStyle:'bold'}},
+     didDrawPage:()=>{
+      doc.setTextColor(35);doc.setFontSize(15);doc.text('Julián Cerdán · '+title+'   |   '+desde.value+' a '+hasta.value,12,14);
+      doc.setFontSize(9);doc.text(legend+' Total del período completo.',12,23);
+      doc.text('Eventos '+(i+1)+' a '+Math.min(i+12,n)+' de '+n+'   |   Página '+doc.getNumberOfPages(),408,286,{align:'right'});
+     }});
+   }
+   doc.save('jc-'+kind+'-'+desde.value+'-'+hasta.value+'.pdf');
+  }
   let reportSeq=0;
   const period=()=>f.elements.desde.value+'|'+f.elements.hasta.value;
   function clearReport(){
-   reportSeq++;reports=[];
+   reportSeq++;reports=[];records=[];
    $('bp-report').textContent='Puedes consultar el informe o exportarlo directamente.';
   }
   for(const name of ['desde','hasta'])f.elements[name].addEventListener('change',clearReport);
   for(const name of ['agenda:refresh','jc:attendance-changed'])document.addEventListener(name,clearReport);
   $('bp-report-kind').onchange=()=>{
    if(!reports.length)return clearReport();
-   $('bp-report').innerHTML=reportHTML(reports.filter(r=>r.tipo===$('bp-report-kind').value));
+   showReport($('bp-report-kind').value);
   };
   function queryReport(download){
    if(!f.reportValidity())return;
    const seq=++reportSeq,selected=period(),kind=$('bp-report-kind').value;
-   reports=[];
+   reports=[];records=[];
    $('bp-report').textContent='Cargando…';
    return run(async()=>{
     try{
@@ -78,9 +118,8 @@ window.JCPortal=(()=>{
      if(seq!==reportSeq)return;
      if(selected!==period()||kind!==$('bp-report-kind').value)return clearReport();
      reports=data.reports;
-     const rows=reports.filter(r=>r.tipo===kind);
-     $('bp-report').innerHTML=reportHTML(rows);
-     if(download&&rows.length)download(rows,kind);
+     records=data.records;
+     showReport(kind,download);
     }catch(err){
      if(seq!==reportSeq)return;
      $('bp-report').textContent='No se ha podido generar el informe: '+err.message;
@@ -104,11 +143,13 @@ window.JCPortal=(()=>{
   $('bp-report-month').onclick=()=>{f.elements.desde.value=today.slice(0,7)+'-01';f.elements.hasta.value=today;f.requestSubmit();};$('bp-report-season').onclick=()=>{f.elements.desde.value=String(+today.slice(0,4)-(Number(today.slice(5,7))<9?1:0))+'-09-01';f.elements.hasta.value=today;f.requestSubmit();};
   $('bp-report-csv').onclick=()=>queryReport(exportCSV);
   $('bp-report-pdf').onclick=()=>queryReport(exportPDF);
-  function exportCSV(selected,kind){
+  function exportCSV(selected,kind,grid){
+   if(grid)return B.csv([grid.head,...grid.body],`asistencia-${kind}-banda.csv`);
    B.csv([['Músico','Instrumento','Tipo','Convocatorias finalizadas','Presentes','% presencias','Ausentes','Justificadas','Incidencias','Sin fichaje'],...selected.map(r=>[r.nombre,r.instrumento,r.tipo,r.total,r.presentes,r.total?Math.round(r.presentes/r.total*100):0,r.ausentes,r.justificadas,r.incidencias,r.sin_fichaje])],`asistencia-${kind}-banda.csv`);
   }
-  function exportPDF(rows,kind){
+  function exportPDF(rows,kind,grid){
    const JsPDF=window.jspdf?.jsPDF;if(!JsPDF){B.notice('No se ha podido cargar la exportación PDF.',true);return;}
+   if(grid)return matrixPDF(JsPDF,grid,kind);
    const doc=new JsPDF({unit:'mm',format:'a4'}),labels={ensayo:'Ensayos',actuacion:'Actuaciones',extraordinario:'Extraordinarios'},f=$('bp-report-form');
    const desde=f.elements.desde.value,hasta=f.elements.hasta.value;
    doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text('Julián Cerdán · Informe de asistencia',14,20);
