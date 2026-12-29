@@ -270,7 +270,7 @@
 <label><input type="checkbox" id="jc-gps" style="width:auto;min-height:auto"> Registrar ubicación</label>
 <small>Al marcar, se guardará el punto en el historial privado. Photon recibirá las coordenadas para identificar la calle. Datos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</small>
 <div id="jc-gps-status" role="status">GPS apagado</div><small id="jc-gps-pending"></small>
-</div><div id="jc-buttons"></div><button type="button" id="jc-undo">Deshacer última marca privada</button><small>Fin de tramo no cierra el directo.</small></div>
+</div><div id="jc-buttons"></div><button type="button" id="jc-undo">Deshacer última marca privada</button><small>Parada cierra la última marcha o el tambor y marca el inicio de la parada.</small></div>
 <div id="accesos-marchas-recientes" class="accesos-marchas-recientes" aria-label="Marchas recientes"></div>
 <details class="live-fold"><summary>Exportar repertorio</summary><div class="exportacion-repertorio-admin">
                 <div>
@@ -304,7 +304,8 @@
 .jc-book[hidden],.jc-book [hidden]{display:none!important}
 .jc-book :is(button,input,textarea,select){background:#262e39;color:#fff;border:1px solid #737981;border-radius:9px;padding:10px;font:inherit;min-height:46px;max-width:100%;margin:3px 0;cursor:pointer}
 .jc-book button:active{transform:scale(.97)}
-#jc-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}
+#jc-buttons button:nth-child(-n+2){grid-column:span 3}#jc-buttons button{grid-column:span 2}
+#jc-buttons{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:8px 0}
 #jc-buttons button{padding:6px 2px;font-size:15px}
 #jc-buttons button[data-mark="Tambor"]{background:#e2bf7b;color:#171c25;font-weight:bold}
 .jc-book summary{cursor:pointer;padding:12px 0;color:#ebc886}
@@ -684,7 +685,7 @@
 <script src="../js/admin-fechas.js?v=2"></script>
 <script src="../js/admin.js?v=gps1"></script>
 <script src="../js/jc-gps.js?v=1"></script>
-<script src="../js/jc-bitacora.js?v=gps1"></script>
+<script src="../js/jc-bitacora.js?v=parada1"></script>
 <script src="../js/admin-banda-layout.js?v=gestion2-1"></script>
 <!-- Excel se carga bajo demanda al exportar desde Estadísticas. -->
 <link rel="stylesheet" href="../css/admin-asistencia-analytics.css?v=3">
@@ -728,6 +729,6 @@
 <dialog id="jc-practice" aria-labelledby="jc-practice-title">
 <div class="practice-bar"><div><strong id="jc-practice-title">SIMULACIÓN</strong><small>Sin publicar · Se borra al salir</small></div><button type="button" id="jc-practice-close">Salir</button></div>
 <iframe title="Práctica de registro de procesiones" sandbox="allow-scripts" referrerpolicy="no-referrer" id="jc-practice-frame"></iframe></dialog>
-<script src="../js/jc-practice.js?v=3"></script>
+<script src="../js/jc-practice.js?v=4"></script>
 </body>
 </html>

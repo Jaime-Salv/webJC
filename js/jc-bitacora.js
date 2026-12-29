@@ -7,7 +7,7 @@ const time=r=>Date.parse(r.instante), clock=r=>new Date(time(r)).toLocaleTimeStr
 const span=ms=>ms<0?'Revisar horas':[Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(v=>String(v).padStart(2,'0')).join(':');
 const local=r=>{const d=new Date(time(r));return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,19)};
 const button=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=fn;return b};
-const types=['Salida','Tambor','Parada','Fin','Fase','Nota','Recogida'];
+const types=['Salida','Tambor','Parada','Fase','Nota','Recogida'];
 const colors={Marcha:'#4cb699',Tambor:'#deb45b',Parada:'#a7afbd',Fase:'#7daff9'};
 let rows=[],pid,serial=0,busy=false,failed='',phaseInit,ready=false;
 const label=r=>r.tipo==='Marcha'?r.repertorio_transaccional?.catalogo_marchas?.titulo||'Marcha':r.tipo;
@@ -45,7 +45,7 @@ function mark(tipo){
  const q=read(),r={id:crypto.randomUUID(),id_procesion:active(),tipo,fase:fase(),instante,nota:nota?.slice(0,500)||null};
  if(['Salida','Recogida'].includes(tipo)&&[...rows,...q].some(a=>a.id_procesion===active()&&a.tipo===tipo))return alert('Ya registrada. Corrige la hora en el historial.');
  try{localStorage.setItem(key(),JSON.stringify([...q,r]))}catch{alert('No se pudo guardar en este dispositivo.');return}
- if(['Salida','Tambor','Parada','Fin','Recogida'].includes(tipo))window.jcGPS?.capture(r.id);
+ if(['Salida','Tambor','Parada','Recogida'].includes(tipo))window.jcGPS?.capture(r.id);
  if(tipo==='Fase')phaseInit=active();
  $('jc-last').textContent=tipo+' · '+clock(r);
  status();sync();
@@ -80,6 +80,8 @@ function paint(){
  const phases={};
  let current=null;
  for(const r of rows){
+ delete r.duration;
+ if(r.tipo==='Parada'&&current&&current.tipo!=='Parada')current.duration=span(time(r)-time(current));
  if(['Marcha','Tambor','Parada'].includes(r.tipo)){
  const p=phases[r.fase||'Sin fase']??={Marcha:0,Tambor:0,Parada:0};p[r.tipo]++;current=r
  }else if(r.tipo==='Fin'){
@@ -149,8 +151,8 @@ window.jcRegistro={activate,refresh,blocked:()=>ready&&read().some(r=>r.id_proce
 document.addEventListener('admin:ready',()=>{
  if(perfilActual?.rol!=='admin')return;
  ready=true;
- for(const t of ['Tambor','Parada','Salida','Fin','Nota','Recogida']){
- const b=button(t==='Fin'?'Fin de tramo':t,()=>mark(t));b.dataset.mark=t;$('jc-buttons').append(b)
+ for(const t of ['Tambor','Parada','Salida','Nota','Recogida']){
+ const b=button(t,()=>mark(t));b.dataset.mark=t;$('jc-buttons').append(b)
  }
  $('inp-fase-marcha').addEventListener('change',()=>mark('Fase'));
  $('jc-retry').onclick=sync;
