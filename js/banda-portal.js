@@ -76,22 +76,70 @@ window.JCPortal=(()=>{
    if(download&&rows.length)download(rows,kind,grid);
   }
   function matrixPDF(JsPDF,grid,kind){
-   const doc=new JsPDF({orientation:'landscape',unit:'mm',format:'a3'});
-   if(!doc.autoTable)throw Error('No se ha cargado el módulo de tablas PDF.');
+   const doc=new JsPDF({orientation:'landscape',unit:'mm',format:'a4'});
    const {desde,hasta}=f.elements;
-   const title=kind==='actuacion'?'Actuaciones':'Eventos extraordinarios';
-   const n=grid.head.length-3;
-   for(let i=0;i<n;i+=12){
-    if(i)doc.addPage();
-    const part=row=>[...row.slice(0,2),...row.slice(2+i,2+Math.min(i+12,n)),row.at(-1)];
-    doc.autoTable({head:[part(grid.head)],body:grid.body.map(part),margin:{top:30,left:12,right:12,bottom:13},startY:30,
-     styles:{fontSize:8,cellPadding:1.6,halign:'center',valign:'middle'},
-     headStyles:{fillColor:[36,42,49]},columnStyles:{0:{cellWidth:60,halign:'left'},1:{cellWidth:35,halign:'left'},[Math.min(12,n-i)+2]:{cellWidth:16,fontStyle:'bold'}},
-     didDrawPage:()=>{
-      doc.setTextColor(35);doc.setFontSize(15);doc.text('Julián Cerdán · '+title+'   |   '+desde.value+' a '+hasta.value,12,14);
-      doc.setFontSize(9);doc.text(legend+' Total del período completo.',12,23);
-      doc.text('Eventos '+(i+1)+' a '+Math.min(i+12,n)+' de '+n+'   |   Página '+doc.getNumberOfPages(),408,286,{align:'right'});
-     }});
+   const title=kind==='actuacion'?'ACTUACIÓN':'EXTRAORDINARIO';
+   const n=grid.head.length-3, count=grid.body.length;
+   const blocks=Math.ceil(n/17), pages=Math.ceil(count/52);
+   const left=7,x0=53,right=290,totalX=278,top=13;
+   const font=(size,bold=false)=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);};
+   function fit(text,width,size,bold=false){
+    font(size,bold);
+    const w=doc.getTextWidth(text);
+    if(w>width)font(size*width/w,bold);
+   }
+   for(let b=0;b<blocks;b++){
+    const start=Math.floor(n*b/blocks),end=Math.floor(n*(b+1)/blocks);
+    const cw=Math.min(25,(totalX-x0)/(end-start)),tx=x0+cw*(end-start),last=tx+12;
+    const headers=grid.head.slice(start+2,end+2).map(label=>{
+     const m=label.match(/^\d+\. (.*?) · ([\s\S]*)$/);
+     return m?[m[2].toLocaleUpperCase('es'),m[1]]:[label,''];
+    });
+    let height=27;
+    font(6);
+    for(const [name] of headers)while(height<53&&doc.splitTextToSize(name,height-3).length>Math.floor(cw/2.5)-1)height+=2;
+    const y0=top+height;
+    const capacity=Math.min(52,Math.floor((198-y0)/2.98));
+    const pageCount=Math.max(pages,Math.ceil(count/capacity));
+    for(let page=0;page<pageCount;page++){
+     if(b||page)doc.addPage();
+     const first=Math.floor(count*page/pageCount),stop=Math.floor(count*(page+1)/pageCount);
+     const rh=Math.min(3.65,(198-y0)/(stop-first)),bottom=y0+rh*(stop-first);
+     font(8,true);doc.text('JULIÁN CERDÁN   /   '+(kind==='actuacion'?'ACTUACIONES':'EVENTOS EXTRAORDINARIOS'),left,9);
+     font(7);doc.text(desde.value+'   -   '+hasta.value+'     |     Eventos '+(start+1)+' a '+end+' de '+n,right,9,{align:'right'});
+     font(7,true);doc.text(title,(left+x0)/2,top+height/2,{align:'center'});
+     doc.text('TOTAL',tx+6,top+height/2,{align:'center'});
+     headers.forEach(([name,date],j)=>{
+      let size=6,lines;
+      do{
+       font(size);lines=doc.splitTextToSize(name,height-3);
+       if((lines.length+1)*size*.41<=cw-.5)break;
+       size-=.25;
+      }while(size>2);
+      const step=size*.41,xx=x0+cw*(j+.5)-lines.length*step/2+.65;
+      [...lines,date].forEach((line,k)=>{
+       fit(line,height-2,size,k===lines.length);
+       doc.text(line,xx+k*step,y0-(height-doc.getTextWidth(line))/2,{angle:90});
+      });
+     });
+     for(let i=first;i<stop;i++){
+      const row=grid.body[i],y=y0+(i-first)*rh,base=y+rh/2+.75;
+      if(i%2===0){doc.setFillColor(247,207,207);doc.rect(left,y,last-left,rh,'F');}
+      const name=String(row[0]).toLocaleUpperCase('es');
+      fit(name,x0-left-2,6.3);doc.text(name,left+.8,base);
+      font(7);
+      for(let j=start;j<end;j++)doc.text(String(row[j+2]),x0+(j-start+1)*cw-1,base,{align:'right'});
+      font(7,true);doc.text(String(row.at(-1)),last-1,base,{align:'right'});
+     }
+     doc.setDrawColor(145);doc.setLineWidth(.09);
+     for(let j=1;j<end-start;j++)doc.line(x0+j*cw,top,x0+j*cw,bottom);
+     for(let i=1;i<stop-first;i++)doc.line(left,y0+i*rh,last,y0+i*rh);
+     doc.setDrawColor(35);doc.setLineWidth(.22);doc.rect(left,top,last-left,bottom-top);
+     for(const x of [x0,tx])doc.line(x,top,x,bottom);
+     doc.line(left,y0,last,y0);
+     font(6.5);doc.text(legend+' Total del período completo.',left,204);
+     doc.text('Músicos '+(first+1)+' a '+stop+' de '+count+'   |   Pág. '+doc.getNumberOfPages(),right,204,{align:'right'});
+    }
    }
    doc.save('jc-'+kind+'-'+desde.value+'-'+hasta.value+'.pdf');
   }
