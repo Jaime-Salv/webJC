@@ -989,6 +989,7 @@ async function inyectarMarcha() {
     const eraEdicion = ordenEnEdicion !== null;
     const idOperacion = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
     establecerGuardadoDirecto(true);
+    if (!eraEdicion) window.jcGPS?.capture(idOperacion,true);
     actualizarEstadoInyeccion(eraEdicion ? 'Actualizando marcha…' : 'Guardando marcha…');
 
     try {
@@ -1135,6 +1136,7 @@ async function cargarHistorialTransaccional() {
     });
 
     window.jcRegistro?.refresh();
+    window.jcGPS?.sync();
     pintarAccesosMarchasRecientes(data);
     pintarMarchasPendientes();
 }
@@ -2332,6 +2334,7 @@ async function descartarEvento() {
 
         await eliminarPortadaActuacionDescartada(procesionActiva.url_foto);
 
+        window.jcGPS?.stop();
         procesionActiva = null;
         contadorOrden = 1;
         ordenEnEdicion = null;

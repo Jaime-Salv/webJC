@@ -45,6 +45,7 @@ function mark(tipo){
  const q=read(),r={id:crypto.randomUUID(),id_procesion:active(),tipo,fase:fase(),instante,nota:nota?.slice(0,500)||null};
  if(['Salida','Recogida'].includes(tipo)&&[...rows,...q].some(a=>a.id_procesion===active()&&a.tipo===tipo))return alert('Ya registrada. Corrige la hora en el historial.');
  try{localStorage.setItem(key(),JSON.stringify([...q,r]))}catch{alert('No se pudo guardar en este dispositivo.');return}
+ if(['Salida','Tambor','Parada','Fin','Recogida'].includes(tipo))window.jcGPS?.capture(r.id);
  if(tipo==='Fase')phaseInit=active();
  $('jc-last').textContent=tipo+' · '+clock(r);
  status();sync();
@@ -89,7 +90,7 @@ function paint(){
  for(const [f,v] of Object.entries(phases))stats.push(f+' · '+v.Marcha+' marchas, '+v.Tambor+' a tambor, '+v.Parada+' paradas');
  $('jc-stats').textContent=rows.length?stats.join('\n'):'Sin registros horarios.';
  for(const r of rows){
- const text=local(r).slice(5,10)+' '+clock(r)+' · '+label(r)+' · '+(r.fase||'')+(r.duration?' · '+r.duration:'')+(r.nota?' · '+r.nota:'');
+ const text=local(r).slice(5,10)+' '+clock(r)+' · '+label(r)+' · '+(r.fase||'')+(r.duration?' · '+r.duration:'')+(r.calle?' · '+r.calle:r.gps_lat!=null?' · Sin calle':'')+(r.gps_m!=null?' · ±'+Math.ceil(r.gps_m)+' m'+(r.gps_m>30?' · Revisar':''):'')+(r.nota?' · '+r.nota:'');
  const b=button(text,()=>edit(r)),col=colors[r.tipo]||'#cbadff';
  b.style.borderLeft='5px solid '+col;list.prepend(b);
  const dot=button('',()=>edit(r));dot.title=text;dot.setAttribute('aria-label',text);
@@ -107,7 +108,10 @@ function edit(r){
  const title=document.createElement('h3');title.textContent=label(r)+' · Hora local';
  const dt=document.createElement('input');dt.type='datetime-local';dt.step=1;dt.value=local(r);
  const note=document.createElement('textarea');note.placeholder='Nota privada';note.maxLength=500;note.value=r.nota||'';
- d.append(title,dt,note,button('Guardar cambios',()=>{if(dt.value)change(r,{instante:dt.value===local(r)?r.instante:new Date(dt.value).toISOString(),nota:note.value})}));
+ const road=document.createElement('input');
+ road.placeholder='Calle y localidad';road.maxLength=240;road.value=r.calle||'';
+ const caption=document.createElement('label');caption.textContent='Calle y localidad · privado';caption.append(road);
+ d.append(title,dt,note,caption,button('Guardar cambios',()=>{if(dt.value)change(r,{instante:dt.value===local(r)?r.instante:new Date(dt.value).toISOString(),nota:note.value,...(road.value!==(r.calle||"")?{calle:road.value.trim()}:{})})}));
  if(r.tipo!=='Marcha')d.append(button('Anular registro',()=>confirm('¿Anular este registro privado?')&&change(r,{anulado:true})));
  else{
  const sel=document.createElement('select');
@@ -136,6 +140,7 @@ function addPast(){
  }),button('Cancelar',()=>d.close()));d.showModal()
 }
 function activate(){
+ window.jcGPS?.stopIfUnavailable();
  if(!ready)return;
  $('jc-controls').hidden=!active();
  if(active()){pid=active();phaseInit=null;rows=[];refresh()}

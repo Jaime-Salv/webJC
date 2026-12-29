@@ -58,6 +58,21 @@
   [headers.values]
     Permissions-Policy = "camera=(self), microphone=(), geolocation=()"
 
+[[headers]]
+  for = "/admin"
+  [headers.values]
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(self)"
+
+[[headers]]
+  for = "/templates/admin"
+  [headers.values]
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(self)"
+
+[[headers]]
+  for = "/templates/admin.html"
+  [headers.values]
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(self)"
+
 [[redirects]]
   from = "/admin"
   to = "/templates/admin.html"

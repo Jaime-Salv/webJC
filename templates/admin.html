@@ -266,7 +266,11 @@
             </div>
             <button type="button" id="btn-guardar-flotante" class="btn-guardar-flotante" hidden>Añadir marcha</button>
 
-            <div class="jc-book" id="jc-controls" hidden><strong>Registro privado · <span id="jc-last"></span></strong><div id="jc-buttons"></div><button type="button" id="jc-undo">Deshacer última marca privada</button><small>Fin de tramo no cierra el directo.</small></div>
+            <div class="jc-book" id="jc-controls" hidden><strong>Registro privado · <span id="jc-last"></span></strong><div style="margin:12px 0">
+<label><input type="checkbox" id="jc-gps" style="width:auto;min-height:auto"> Registrar ubicación</label>
+<small>Al marcar, se guardará el punto en el historial privado. Photon recibirá las coordenadas para identificar la calle. Datos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</small>
+<div id="jc-gps-status" role="status">GPS apagado</div><small id="jc-gps-pending"></small>
+</div><div id="jc-buttons"></div><button type="button" id="jc-undo">Deshacer última marca privada</button><small>Fin de tramo no cierra el directo.</small></div>
 <div id="accesos-marchas-recientes" class="accesos-marchas-recientes" aria-label="Marchas recientes"></div>
 <details class="live-fold"><summary>Exportar repertorio</summary><div class="exportacion-repertorio-admin">
                 <div>
@@ -678,8 +682,9 @@
 <script src="../js/admin-banda.js?v=20261222transicion"></script>
 <script src="../js/admin-agenda.js?v=gestion2-6"></script>
 <script src="../js/admin-fechas.js?v=2"></script>
-<script src="../js/admin.js?v=20261222conciertos2"></script>
-<script src="../js/jc-bitacora.js?v=2"></script>
+<script src="../js/admin.js?v=gps1"></script>
+<script src="../js/jc-gps.js?v=1"></script>
+<script src="../js/jc-bitacora.js?v=gps1"></script>
 <script src="../js/admin-banda-layout.js?v=gestion2-1"></script>
 <!-- Excel se carga bajo demanda al exportar desde Estadísticas. -->
 <link rel="stylesheet" href="../css/admin-asistencia-analytics.css?v=3">
