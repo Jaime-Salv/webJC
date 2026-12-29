@@ -55,17 +55,59 @@ window.JCPortal=(()=>{
   $('bp-today-refresh').onclick=()=>run(todayView);$('bp-today').onclick=e=>{const b=e.target.closest('[data-today-select],[data-today-qr]');if(b)document.dispatchEvent(new CustomEvent(b.dataset.todayQr?'banda:qr-evento':'banda:select',{detail:b.dataset.todayQr||b.dataset.todaySelect}));};
   document.addEventListener('banda:detalle',e=>run(()=>adminDetail(e.detail)));document.addEventListener('agenda:refresh',()=>run(todayView));run(todayView);document.addEventListener('jc:operation',e=>{if(e.detail==='control')run(todayView);});setInterval(()=>{if(!document.hidden&&document.querySelector('[data-admin-view="banda"].activa')&&!document.querySelector('[data-operation-panel="control"]')?.hidden)run(todayView);},30000);
   $('bp-detail-close').onclick=()=>$('bp-editor').hidden=true;$('bp-detail-form').onsubmit=e=>{e.preventDefault();run(async()=>{const b=e.submitter;b.disabled=true;try{const data=Object.fromEntries(new FormData(e.target));data.convocatoria=B.madridISO(data.convocatoria);const goals={};for(const line of data.objetivos.split('\n').filter(x=>x.trim())){const m=line.match(/^(.+):\s*(\d+)\s*$/);if(!m||+m[2]>200)throw Error('Escribe los objetivos como «Clarinete: 6», de 0 a 200.');if(Object.keys(goals).some(k=>normal(k)===normal(m[1])))throw Error('No repitas el mismo instrumento en los objetivos.');goals[m[1].trim()]=+m[2];}data.objetivos=goals;await rpc('detalle',data);$('bp-editor').hidden=true;document.dispatchEvent(new CustomEvent('banda:select',{detail:data.evento_id}));document.dispatchEvent(new Event('agenda:refresh'));B.notice('Ficha práctica guardada. Los músicos recibirán un aviso del cambio.');}finally{b.disabled=false;}});};
-  $('bp-report-kind').onchange=()=>{$('bp-report').innerHTML=reportHTML(reports.filter(r=>r.tipo===$('bp-report-kind').value));};
-  let reportPeriod='',reportSeq=0;
-  function clearReport(){reportSeq++;reports=[];reportPeriod='';$('bp-report').textContent='Consulta el período para generar el informe.';}
+  let reportSeq=0;
   const period=()=>f.elements.desde.value+'|'+f.elements.hasta.value;
+  function clearReport(){
+   reportSeq++;reports=[];
+   $('bp-report').textContent='Puedes consultar el informe o exportarlo directamente.';
+  }
   for(const name of ['desde','hasta'])f.elements[name].addEventListener('change',clearReport);
   for(const name of ['agenda:refresh','jc:attendance-changed'])document.addEventListener(name,clearReport);
-  f.onsubmit=e=>{e.preventDefault();const seq=++reportSeq,selected=period();reports=[];reportPeriod='';$('bp-report').textContent='Cargando…';run(async()=>{try{const data=await window.JCAttendanceData.snapshot(f.elements.desde.value,f.elements.hasta.value,{force:true});if(seq!==reportSeq||selected!==period())return;reports=data.reports;reportPeriod=selected;$('bp-report').innerHTML=reportHTML(reports.filter(r=>r.tipo===$('bp-report-kind').value));}catch(err){if(seq===reportSeq)$('bp-report').textContent='No se ha podido generar el informe: '+err.message;throw err;}});};$('bp-report-month').onclick=()=>{f.elements.desde.value=today.slice(0,7)+'-01';f.elements.hasta.value=today;f.requestSubmit();};$('bp-report-season').onclick=()=>{f.elements.desde.value=String(+today.slice(0,4)-(Number(today.slice(5,7))<9?1:0))+'-09-01';f.elements.hasta.value=today;f.requestSubmit();};$('bp-report-csv').onclick=()=>{if(reportPeriod!==period()){B.notice('Consulta primero el período actualizado.',true);return;}const selected=reports.filter(r=>r.tipo===$('bp-report-kind').value);if(!selected.length){B.notice('No hay registros de este tipo en el período.',true);return;}B.csv([['Músico','Instrumento','Tipo','Convocatorias finalizadas','Presentes','% presencias','Ausentes','Justificadas','Incidencias','Sin fichaje'],...selected.map(r=>[r.nombre,r.instrumento,r.tipo,r.total,r.presentes,r.total?Math.round(r.presentes/r.total*100):0,r.ausentes,r.justificadas,r.incidencias,r.sin_fichaje])],`asistencia-${$('bp-report-kind').value}-banda.csv`);};
-  $('bp-report-pdf').onclick=()=>{
-   if(reportPeriod!==period()){B.notice('Consulta primero el período actualizado.',true);return;}
-   const kind=$('bp-report-kind').value,rows=reports.filter(r=>r.tipo===kind);
-   if(!rows.length){B.notice('Consulta primero un informe con datos de esta categoría.',true);return;}
+  $('bp-report-kind').onchange=()=>{
+   if(!reports.length)return clearReport();
+   $('bp-report').innerHTML=reportHTML(reports.filter(r=>r.tipo===$('bp-report-kind').value));
+  };
+  function queryReport(download){
+   if(!f.reportValidity())return;
+   const seq=++reportSeq,selected=period(),kind=$('bp-report-kind').value;
+   reports=[];
+   $('bp-report').textContent='Cargando…';
+   return run(async()=>{
+    try{
+     const data=await window.JCAttendanceData.snapshot(f.elements.desde.value,f.elements.hasta.value,{force:true});
+     if(seq!==reportSeq)return;
+     if(selected!==period()||kind!==$('bp-report-kind').value)return clearReport();
+     reports=data.reports;
+     const rows=reports.filter(r=>r.tipo===kind);
+     $('bp-report').innerHTML=reportHTML(rows);
+     if(download&&rows.length)download(rows,kind);
+    }catch(err){
+     if(seq!==reportSeq)return;
+     $('bp-report').textContent='No se ha podido generar el informe: '+err.message;
+     throw err;
+    }
+   });
+  }
+  f.onsubmit=e=>{e.preventDefault();return queryReport();};
+  const yearButton=document.createElement('button');
+  yearButton.type='button';
+  yearButton.id='bp-report-year';
+  yearButton.textContent='Año completo';
+  yearButton.title='Año natural de la fecha Desde';
+  $('bp-report-month').after(yearButton);
+  yearButton.onclick=()=>{
+   const year=(f.elements.desde.value||B.dia(new Date())).slice(0,4);
+   f.elements.desde.value=year+'-01-01';
+   f.elements.hasta.value=year+'-12-31';
+   f.requestSubmit();
+  };
+  $('bp-report-month').onclick=()=>{f.elements.desde.value=today.slice(0,7)+'-01';f.elements.hasta.value=today;f.requestSubmit();};$('bp-report-season').onclick=()=>{f.elements.desde.value=String(+today.slice(0,4)-(Number(today.slice(5,7))<9?1:0))+'-09-01';f.elements.hasta.value=today;f.requestSubmit();};
+  $('bp-report-csv').onclick=()=>queryReport(exportCSV);
+  $('bp-report-pdf').onclick=()=>queryReport(exportPDF);
+  function exportCSV(selected,kind){
+   B.csv([['Músico','Instrumento','Tipo','Convocatorias finalizadas','Presentes','% presencias','Ausentes','Justificadas','Incidencias','Sin fichaje'],...selected.map(r=>[r.nombre,r.instrumento,r.tipo,r.total,r.presentes,r.total?Math.round(r.presentes/r.total*100):0,r.ausentes,r.justificadas,r.incidencias,r.sin_fichaje])],`asistencia-${kind}-banda.csv`);
+  }
+  function exportPDF(rows,kind){
    const JsPDF=window.jspdf?.jsPDF;if(!JsPDF){B.notice('No se ha podido cargar la exportación PDF.',true);return;}
    const doc=new JsPDF({unit:'mm',format:'a4'}),labels={ensayo:'Ensayos',actuacion:'Actuaciones',extraordinario:'Extraordinarios'},f=$('bp-report-form');
    const desde=f.elements.desde.value,hasta=f.elements.hasta.value;
@@ -81,7 +123,8 @@ window.JCPortal=(()=>{
    if(typeof doc.autoTable==='function'){doc.autoTable({head,body,startY:60,styles:{fontSize:8,cellPadding:2},headStyles:{fillColor:[36,42,49]},margin:{left:12,right:12}});}
    else{let y=61;doc.setFontSize(8);body.forEach(r=>{if(y>282){doc.addPage();y=18;}doc.text(r.map(String).join(' | ').slice(0,115),14,y);y+=6;});}
    doc.save('jc-'+kind+'-'+desde+'-'+hasta+'.pdf');
-  };
+  }
+  clearReport();
  });
  return {rpc,info,reason,normal};
 })();
