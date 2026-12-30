@@ -13,24 +13,11 @@ body.portal .portal-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1
 body.portal .portal-tools button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;min-width:0;width:100%;padding:8px 4px;white-space:normal}
 body.portal .portal-tools [data-view="escanear"]{background:var(--jc-gold-soft);color:#181913;font-weight:750}
 body.portal .portal-tools [aria-pressed=true]:not([data-view="escanear"]){background:#35352e;color:var(--jc-gold-soft)}
-.portal #jc-pending{margin-bottom:26px}
-.portal #jc-replies{display:grid;gap:12px}
 .portal .jc-line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:15px 0}
 .portal .jc-line h2,.portal .jc-item p{margin:0}
-.portal .jc-item{border-bottom:1px solid var(--jc-edge);overflow-wrap:anywhere}
-.portal .jc-item summary{display:flex;align-items:center;gap:12px;padding:17px 2px;cursor:pointer}
-.portal .jc-item summary:after{content:'＋';color:var(--jc-gold-soft)}
-.portal .jc-item[open] summary:after{content:'−'}
-.portal .jc-item summary span:first-child{flex:1;min-width:0}
-.portal .jc-item small{display:block;color:var(--jc-muted);margin-top:5px;font-weight:400}
-.portal .jc-item .event{margin-bottom:12px}
-.portal .jc-item summary strong{font-size:13px;color:var(--jc-gold-soft)}
-.portal #jc-history{margin-top:22px}
 .portal .portal-scanner-layout{display:block}
 .portal #jc-profile{margin-bottom:14px}
 .portal .portal-main [hidden]{display:none!important}
-.portal #jc-replies .portal-response-row button[data-response="voy"]{background:#264936;color:#e3f7e6;border-color:#487458}
-.portal #jc-replies .portal-response-row button[data-response="no_voy"]{background:#402b2c;color:#ffe4e0;border-color:#764749}
 @media(max-width:760px){
 body.portal .portal-tools{position:fixed;bottom:0;left:0;right:0;z-index:1100;margin:0;border-radius:14px 14px 0 0;padding:7px 7px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px #0003}
 body.portal .portal-tools button{font-size:13px}
@@ -38,11 +25,48 @@ body.portal .portal-main-nav,body.portal .mobile-menu-jc{display:none!important}
 .portal .jc-line h2{font-size:19px}
 .portal .jc-item summary{gap:7px}
 }
+
+body.portal .portal-main{max-width:780px}
+body.portal #jc-avatar{border-radius:50%;width:40px;height:40px;padding:0;background:var(--jc-panel-2);color:var(--jc-gold-soft);border:1px solid var(--jc-gold)}
+body.portal .portal-calendar-panel{padding:12px}
+.jc-month,#jc-arrows,.jc-key{display:flex;align-items:center;gap:8px}
+.jc-month{margin-bottom:10px}
+.jc-month h2{flex:1;text-align:center;margin:0;font:normal clamp(18px,4vw,25px) Georgia,serif;text-transform:capitalize}
+.portal .jc-month button,.portal #jc-arrows button{padding:4px 10px;min-height:40px;min-width:40px;font-size:23px}
+.portal #banda-hoy{font-size:13px}
+.portal #banda-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));touch-action:pan-y pinch-zoom;border:0;gap:3px}
+.portal #banda-calendar .day{align-items:center;justify-content:center;min-height:49px;padding:3px 0;gap:2px;border:none;border-radius:7px;background:var(--jc-panel-2);color:var(--jc-text)}
+.portal #banda-calendar .empty{background:transparent}
+.portal #banda-calendar .weekday{background:none;text-align:center;padding:5px 0;color:var(--jc-muted)}
+.portal #banda-calendar .chosen{background:#544527}
+.portal #banda-calendar .today .day-number{color:var(--jc-gold-soft)}
+.portal #banda-calendar .day-dots{gap:4px;min-height:10px;display:flex}
+.portal .legend-dot{width:7px;height:7px;background:var(--dot);display:inline-block;border-radius:50%}
+.portal .ensayo.legend-dot{--dot:#9dbfe0}
+.portal .actuacion.legend-dot{--dot:#e8c67f}
+.portal .extraordinario.legend-dot{--dot:#cda8de}
+.portal .legend-dot.pending{background:transparent;box-shadow:0 0 0 1.5px var(--dot)}
+.portal .legend-dot.replied{font:800 12px/10px system-ui;color:var(--dot);background:none;width:10px;height:10px}
+.jc-key{justify-content:center;flex-wrap:wrap;font-size:12px;color:var(--jc-muted);gap:5px 14px}
+#jc-cards{touch-action:pan-y pinch-zoom;display:grid;gap:10px;min-width:0}
+#jc-cards .event{margin:0;padding:16px;background:var(--jc-panel);border:1px solid var(--jc-edge);border-radius:14px;min-width:0;overflow-wrap:anywhere}
+#jc-cards .portal-response-row button[data-response="voy"]{background:#264936;color:#e3f7e6}
+#jc-cards .portal-response-row button[data-response="no_voy"]{background:#402b2c;color:#ffe4e0}
+#jc-cards button[aria-pressed=true]{outline:2px solid var(--jc-gold)}
+#jc-count{font-size:13px;color:var(--jc-gold-soft)}
+#jc-rings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#jc-rings button{display:grid;justify-items:center;gap:8px;padding:16px 6px;background:var(--jc-panel);color:var(--jc-text)}
+#jc-rings small{color:var(--jc-muted)}
+.jc-ring{display:grid;place-items:center;width:86px;height:86px;border-radius:50%;background:conic-gradient(var(--tone) var(--pct),var(--jc-edge) 0)}
+.jc-ring b{display:grid;place-items:center;width:74px;height:74px;border-radius:50%;background:var(--jc-panel);font-size:21px}
+.portal #jc-history{margin-top:0}
+@media(max-width:600px){body.portal .portal-calendar-panel{padding:8px}.portal #banda-calendar .day{min-height:42px}.jc-key{font-size:11px;gap:4px 10px}.jc-month{gap:4px}.portal #banda-all{font-size:12px;padding:7px}.portal .portal-heading{margin-bottom:8px}}
+@media(min-width:761px){body.portal .portal-tools{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:min(720px,94vw);margin:0;z-index:1100;box-shadow:0 6px 24px #0005}}
 </style></head>
 <body class="banda portal" data-jc-surface="portal" data-jc-page="musicos">
 <header class="banda-header portal-header">
 <a class="portal-brand" href="../index.html"><img src="../img/escudo.png" alt="Escudo de la banda"><span>JULIÁN CERDÁN<small>Portal del músico</small></span></a>
-<div class="portal-header-actions"><a href="admin.html#banda" id="banda-admin-link" hidden>Administrar</a></div>
+<div class="portal-header-actions"><a href="admin.html#banda" id="banda-admin-link" hidden>Administrar</a><button id="jc-avatar" data-view="perfil" aria-label="Mi perfil" hidden>♫</button></div>
 <nav class="portal-main-nav" aria-label="Navegación principal"><a href="../index.html">Inicio</a><a href="../index.html#actuaciones">Actuaciones</a><a href="catalogo.html">Catálogo</a><a href="simulacion.html">Simulador</a><a href="musicos.html" aria-current="page">Portal músico</a></nav>
 </header>
 <main class="banda-main portal-main">
@@ -53,36 +77,31 @@ body.portal .portal-main-nav,body.portal .mobile-menu-jc{display:none!important}
 <nav class="portal-tools" aria-label="Funciones del portal">
 <button data-view="resumen" aria-pressed="true">Mi actividad</button>
 <button data-view="escanear"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 11v4h5v3M12 18h2M18 11v2"/></svg>Fichar QR</button>
-<button data-view="perfil">Mi perfil</button>
+<button data-view="becas">Becas</button>
 </nav>
-<section data-portal-panel="resumen" aria-label="Resumen personal">
+<section data-portal-panel="resumen" aria-label="Mi actividad">
 <aside class="panel" id="jc-ficha-aviso" hidden style="margin-bottom:1rem;border-inline-start:4px solid #b39152">
  <strong>Completa tu ficha musical</strong>
  <p id="jc-ficha-falta"></p>
  <a class="button" href="perfil.html#perfil-banda">Completar mi ficha</a>
 </aside>
-<div id="jc-pending" hidden><div class="jc-line"><h2>Pendiente de confirmar</h2></div><div id="jc-replies"></div></div>
-<div class="jc-line"><h2>Próximas actividades</h2><button data-view="calendario">Ver calendario</button></div>
-<div id="jc-feed"></div>
-<button id="jc-history" data-view="asistencias">Mis asistencias →</button>
+<section class="panel portal-calendar-panel" aria-label="Calendario de la banda">
+<div class="jc-month"><button id="banda-prev" aria-label="Mes anterior">‹</button><h2 id="banda-mes" aria-live="polite"></h2><button id="banda-next" aria-label="Mes siguiente">›</button><button id="banda-hoy">Hoy</button></div>
+<div class="calendar" id="banda-calendar" aria-label="Calendario de convocatorias"></div>
+<div class="jc-key"><span><i class="legend-dot ensayo"></i> Ensayo</span><span><i class="legend-dot actuacion"></i> Actuación</span><span><i class="legend-dot extraordinario"></i> Extraordinario</span><span>○ Pendiente</span><span>✓ Respondida</span></div>
 </section>
+<div class="jc-line"><h2 id="jc-label">Por confirmar</h2><div id="jc-arrows"><button id="jc-prev" aria-label="Convocatoria anterior">‹</button><span id="jc-count" aria-live="polite"></span><button id="jc-next" aria-label="Convocatoria siguiente">›</button></div><button id="banda-all" hidden>Volver a pendientes</button></div>
+<div id="jc-cards" aria-labelledby="jc-label" role="region"></div>
+<div class="jc-line"><h2>Mi asistencia</h2><button data-view="asistencias" id="jc-history">Historial →</button></div>
+<div id="jc-rings" aria-live="polite">Consultando asistencias…</div><p class="muted" id="jc-season-label"></p>
+</section>
+<section data-portal-panel="becas" class="panel" hidden><h2>Becas</h2><p class="muted">Estamos trabajando en esta sección.</p></section>
 <section data-portal-panel="perfil" hidden><div class="panel" id="jc-profile"><div id="portal-profile"></div><a class="button" href="perfil.html#perfil-banda">Editar ficha musical</a> <a class="button" href="perfil.html">Datos personales</a></div>
 
 
 
 
 <details class="panel portal-secondary"><summary>Notificaciones en el móvil</summary><div class="portal-secondary-body"><h3>Avisos del portal</h3><p class="muted">Actívalos para recibir convocatorias, cambios y recordatorios de actuaciones. Los ensayos no generan avisos. En iPhone puede ser necesario instalar la web en la pantalla de inicio.</p><div class="row"><button type="button" id="bp-push-enable">Activar avisos del portal</button><button type="button" id="bp-push-disable">Desactivar en este dispositivo</button></div><p id="bp-push-status" class="muted" role="status"></p></div></details><details class="portal-secondary"><summary>Ayuda</summary><div class="portal-secondary-body"><section class="panel"><h2>Confirmar asistencia prevista y fichar al llegar</h2><ol class="portal-steps"><li><b>Antes de una actuación</b><span>Indica si vas a asistir. Los ensayos no requieren confirmación previa.</span></li><li><b>Cuando llegues</b><span>Escanea el QR de la junta: tu llegada se registra automáticamente.</span></li><li><b>Comprueba el registro</b><span>Tu resultado aparece en Mis asistencias.</span></li></ol></section></div></details><button id="jc-logout">Cerrar sesión</button>
-</section>
-<section data-portal-panel="ensayos" hidden><h2>Ensayos</h2><p class="muted">Consulta cuándo hay ensayo y escanea el QR al llegar. No tienes que confirmar asistencia.</p><div class="events" id="banda-rehearsals"></div></section>
-<section data-portal-panel="calendario" aria-labelledby="portal-calendar-title" hidden>
-<div class="portal-section-heading"><div><h2 id="portal-calendar-title">Calendario de la banda</h2><p class="muted">Tus convocatorias, en horario de España peninsular.</p></div><button type="button" id="banda-hoy">Mes actual</button></div>
-<label>Mostrar en calendario<select id="portal-calendar-kind"><option value="all">Todas las actividades</option><option value="actuacion">Actuaciones</option><option value="ensayo">Ensayos</option><option value="extraordinario">Extraordinarios</option></select></label><section class="panel portal-calendar-panel"><div class="portal-month-nav"><button type="button" id="banda-prev" aria-label="Mes anterior">←</button><h3 id="banda-mes"></h3><button type="button" id="banda-next" aria-label="Mes siguiente">→</button></div><div class="calendar" id="banda-calendar" aria-label="Calendario de convocatorias"></div><p class="portal-calendar-legend"><span class="legend-dot rehearsal"></span> Ensayo <span class="legend-dot performance"></span> Actuación o extraordinario</p></section>
-<div class="portal-section-heading"><h3 id="banda-day-title">Convocatorias del mes</h3><button type="button" id="banda-all" hidden>Ver todo el mes</button></div><div class="events" id="banda-day-events"></div>
-</section>
-<section data-portal-panel="confirmaciones" aria-labelledby="banda-list-title" hidden>
-<div class="portal-section-heading"><div><h2 id="banda-list-title">Mis convocatorias</h2><p class="muted">Las actuaciones y los eventos extraordinarios requieren respuesta dentro del plazo. Los ensayos solo requieren fichar al llegar.</p></div></div>
-<div class="portal-filters"><label for="portal-event-filter">Mostrar<select id="portal-event-filter"><option value="all">Todas las convocatorias</option><option value="pending">Pendientes de respuesta</option></select></label><label for="portal-event-search">Buscar<input type="search" id="portal-event-search" placeholder="Título o lugar…" autocomplete="off"></label></div>
-<div class="events" id="banda-events"></div>
 </section>
 <section data-portal-panel="asistencias" aria-labelledby="portal-history-title" hidden>
 <div class="portal-section-heading"><div><h2 id="portal-history-title">Mis asistencias</h2><p class="muted">Tu registro de ensayos, actuaciones y eventos extraordinarios.</p></div></div><p class="notice">«Sin fichaje» no significa una ausencia confirmada. Si falta un registro o hay una incidencia, consulta a administración.</p><section class="panel"><h3>Mi resumen de asistencia</h3><form id="bp-personal-report"><div class="grid"><label>Desde<input type="date" name="desde" required></label><label>Hasta<input type="date" name="hasta" required></label></div><button type="submit">Consultar período</button><button type="button" id="bp-personal-season">Temporada sep.–ago.</button></form><p class="muted">Presencias registradas / convocatorias finalizadas. «Sin fichaje» no significa una ausencia confirmada.</p><div id="bp-personal-summary"></div></section><div class="jc-line"><label>Temporada<select id="jc-season"><option value="">Todas</option></select></label><label>Actividad<select id="jc-kind"><option value="">Todas</option><option value="ensayo">Ensayos</option><option value="actuacion">Actuaciones</option><option value="extraordinario">Extraordinarios</option></select></label><label><input id="jc-issues" type="checkbox" style="width:auto"> Solo incidencias</label></div><div id="banda-history" class="portal-history"></div>
@@ -97,5 +116,5 @@ body.portal .portal-main-nav,body.portal .mobile-menu-jc{display:none!important}
 </section>
 <p id="portal-last-update" class="portal-last-update"></p>
 </div></main><dialog id="portal-checkin-dialog" aria-labelledby="portal-checkin-dialog-title"><h2 id="portal-checkin-dialog-title"></h2><p id="portal-checkin-dialog-text"></p><button type="button" class="primary" id="portal-checkin-dialog-close">Aceptar</button></dialog><dialog id="bp-justify-dialog"><h2>Justificar mi ausencia</h2><p class="muted">El motivo solo lo veréis tú y administración.</p><form id="bp-justify-form"><input type="hidden" name="evento_id"><label>Motivo<textarea name="motivo" required minlength="5" maxlength="2000"></textarea></label><p id="bp-justify-error" class="notice error" hidden></p><div class="row"><button type="submit" class="primary">Enviar a revisión</button><button type="button" id="bp-justify-close">Cancelar</button></div></form></dialog>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../js/config.js"></script><script src="../js/banda-common.js?v=20261124b"></script><script src="../js/vendor/jsQR.js"></script><script src="../js/banda-scanner.js?v=2"></script><script src="../js/banda-portal.js?v=20261124"></script><script src="../js/admin-fechas.js?v=2"></script><script src="../js/musicos-actividad.js?v=1"></script><script src="../js/pwa.js?v=4"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../js/config.js"></script><script src="../js/banda-common.js?v=20261124b"></script><script src="../js/vendor/jsQR.js"></script><script src="../js/banda-scanner.js?v=2"></script><script src="../js/banda-portal.js?v=20261124"></script><script src="../js/admin-fechas.js?v=2"></script><script src="../js/musicos-calendario.js?v=1"></script><script src="../js/pwa.js?v=4"></script>
 </body></html>
