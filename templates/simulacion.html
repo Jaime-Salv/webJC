@@ -12,161 +12,31 @@
     <meta name="theme-color" content="#050505">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;700;900&display=swap" rel="stylesheet">
     
-    <style>
-        *, *::before, *::after { box-sizing: border-box; }
-        
-        html, body { 
-            max-width: 100vw; 
-            overflow-x: hidden; 
-            margin: 0; 
-            padding: 0; 
-            color: white; 
-            font-family: 'Montserrat', sans-serif; 
-            background: linear-gradient(rgba(5, 5, 5, 0.9), rgba(5, 5, 5, 0.95)), url('../img/simulacion.jpg') no-repeat center center fixed;
-            background-size: cover;
-        }
+    <link rel="stylesheet" href="/css/jc-visual.css?v=2">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101114;color:#f6f2e9;font:15px/1.5 Montserrat,sans-serif}
+#game{max-width:1080px;margin:auto;padding:20px 14px 120px;overflow-wrap:anywhere}
+#game section,#game details{background:#1b1d21;border:1px solid #ffffff20;border-radius:18px;padding:18px;margin-bottom:14px;min-width:0}
+#game h2{font:normal clamp(26px,4vw,40px) Georgia;margin:6px 0;color:#fff4db}
+#game small,#game label,#game p{color:#cccbd0;font-size:13px}
+#game b,#game summary{color:#edce8f}#game summary{cursor:pointer;font-weight:bold}
+#game :is(input,textarea,select,button){border:1px solid #ffffff30;background:#101114;color:white;font:inherit;padding:11px;border-radius:10px;max-width:100%;min-width:0}
+#game :is(input,textarea,select){width:100%;margin:5px 0 10px;font-size:16px}
+#game button{cursor:pointer;font-weight:bold;font-size:13px;min-height:44px;background:#30333a}
+#game button:hover,#game .gold{color:#151515;background:#ebcd93}
+#game button:disabled{opacity:.42;cursor:default}
+#game .row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0}
+#game .grow{flex:1;min-width:120px;text-align:left}
+#game .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+#game .active{border-left:4px solid #e4bb70;background:#302a22}
+#game progress{width:100%;accent-color:#e4bb70;height:12px}
+#game .list{max-height:460px;overflow:auto}
+#game .stop{display:block;width:100%;text-align:left;margin:6px 0;white-space:normal}
+#game audio{width:100%}#game #notice{position:sticky;top:6px;background:#48371b;z-index:5;border-radius:10px;padding:0 10px}
+@media(max-width:740px){#game .grid{display:block}#game section{padding:13px}}
+</style></head><body data-jc-surface="public" data-jc-page="simulacion">
 
-        body { padding-top: 100px; }
-        :root { --color-oro: #d4af37; --color-negro: #050505; --color-azul: #3498db; }
-
-        /* HEADER */
-        .main-header-pro { position: fixed; top: 0; left: 0; width: 100%; height: 80px; display: flex; justify-content: space-between; align-items: center; padding: 0 15px; background: rgba(5, 5, 5, 0.95); backdrop-filter: blur(15px); border-bottom: 1px solid rgba(212, 175, 55, 0.3); z-index: 1000; }
-        .header-logo-side img { height: 45px; width: auto; }
-        .header-title-side h1 { font-size: 0.8rem; text-transform: uppercase; text-align: center; margin: 0; letter-spacing: 1px; color: var(--color-oro); }
-        .btn-volver-pro { border: 1px solid var(--color-oro); color: var(--color-oro); padding: 10px 18px; border-radius: 6px; font-weight: 700; font-size: 0.7rem; text-transform: uppercase; text-decoration: none; transition: 0.3s; }
-        .btn-volver-pro:hover { background: var(--color-oro); color: black; }
-
-        /* CONTENEDOR PRINCIPAL */
-        .global-container { width: 100%; max-width: 1300px; margin: 0 auto; padding: 20px 20px 100px 20px; display: flex; flex-direction: column; gap: 30px; }
-
-        /* TARJETAS (CARDS) */
-        .card-sim { background: rgba(18, 18, 18, 0.9); border: 1px solid rgba(255, 255, 255, 0.05); padding: 30px; border-radius: 16px; box-shadow: 0 15px 35px rgba(0,0,0,0.4); }
-        .card-sim h3 { color: var(--color-oro); margin: 0 0 25px 0; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #222; padding-bottom: 15px; font-weight: 900; }
-
-        /* FORMULARIOS */
-        .input-group { margin-bottom: 20px; }
-        .input-group label { display: block; font-size: 0.65rem; color: #666; text-transform: uppercase; margin-bottom: 8px; font-weight: 700; letter-spacing: 0.5px; }
-        .input-sim { width: 100%; padding: 15px; background: #0a0a0a; border: 1px solid #222; color: white; border-radius: 8px; font-family: 'Montserrat'; font-size: 0.95rem; transition: border-color 0.3s; }
-        .input-sim:focus { outline: none; border-color: var(--color-oro); }
-        textarea.input-sim { min-height: 100px; resize: vertical; line-height: 1.5; }
-
-        /* BOTONES */
-        .btn-accion { width: 100%; background: var(--color-oro); color: black; font-weight: 900; padding: 18px; border: none; border-radius: 8px; text-transform: uppercase; cursor: pointer; transition: 0.3s; letter-spacing: 1px; font-size: 0.8rem; }
-        .btn-accion:hover { background: white; transform: translateY(-2px); }
-        .btn-accion:active { transform: translateY(0); }
-
-        .herramientas-proyecto { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
-        .herramientas-proyecto button { min-height: 40px; padding: 9px 12px; border: 1px solid rgba(212,175,55,.35); border-radius: 6px; background: rgba(212,175,55,.07); color: #e8d69b; font: 800 .61rem 'Montserrat',sans-serif; text-transform: uppercase; cursor: pointer; }
-        .herramientas-proyecto button.principal { background: var(--color-oro); color: #070707; }
-        .herramientas-proyecto button.secundario { border-color: #444; color: #aaa; background: #101010; }
-
-        .lista-borradores { display: flex; flex-direction: column; gap: 9px; }
-        .borrador-sim { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid #242424; border-radius: 9px; background: #0d0d0d; }
-        .borrador-sim.activo { border-color: rgba(212,175,55,.65); background: rgba(212,175,55,.06); }
-        .borrador-sim strong,.borrador-sim span { display: block; }
-        .borrador-sim strong { color: #eee; font-size: .75rem; }
-        .borrador-sim span { margin-top: 4px; color: #666; font-size: .61rem; }
-        .borrador-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
-        .borrador-acciones button { min-height: 32px; padding: 6px 8px; border: 1px solid #333; border-radius: 5px; background: #151515; color: #bbb; font: 800 .55rem 'Montserrat',sans-serif; text-transform: uppercase; cursor: pointer; }
-        .borrador-acciones button.peligro { color: #ef8075; border-color: rgba(231,76,60,.4); }
-        .borradores-vacio { margin: 0; padding: 18px; border: 1px dashed #292929; border-radius: 8px; color: #666; font-size: .7rem; text-align: center; }
-        .visibilidad-ayuda { display:block; margin-top:7px; color:#777; font-size:.64rem; line-height:1.45; }
-        .resultado-enlace { display:none; margin:0 0 18px; padding:14px; border:1px solid rgba(52,152,219,.55); border-radius:9px; background:rgba(52,152,219,.08); }
-        .resultado-enlace.visible { display:block; }
-        .resultado-enlace strong,.resultado-enlace span { display:block; }
-        .resultado-enlace strong { color:#8dcaf0; font-size:.76rem; }
-        .resultado-enlace span { margin:5px 0 10px; color:#aaa; font-size:.66rem; line-height:1.45; }
-        .resultado-enlace-linea { display:flex; gap:7px; }
-        .resultado-enlace input { min-width:0; flex:1; padding:10px; border:1px solid #333; border-radius:5px; background:#080808; color:#ddd; }
-        .resultado-enlace button { padding:9px 12px; border:0; border-radius:5px; background:#3498db; color:white; font-weight:800; cursor:pointer; }
-
-        /* BUSCADOR VISUAL */
-        .buscador-ayuda { color: #777; font-size: 0.72rem; line-height: 1.5; margin: -8px 0 18px; }
-        .resultados-marchas { display: flex; flex-direction: column; gap: 10px; max-height: 440px; overflow-y: auto; padding-right: 5px; }
-        .resultado-marcha { background: #101010; border: 1px solid #222; border-radius: 10px; padding: 14px; transition: 0.2s; }
-        .resultado-marcha:hover { border-color: rgba(212, 175, 55, 0.65); background: #151515; }
-        .resultado-cabecera { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
-        .resultado-info { min-width: 0; }
-        .resultado-info strong { display: block; color: white; font-size: 0.88rem; margin-bottom: 5px; }
-        .resultado-info span { display: block; color: #777; font-size: 0.66rem; line-height: 1.45; }
-        .resultado-etiquetas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-        .resultado-etiqueta { padding: 5px 7px; border-radius: 999px; background: #080808; border: 1px solid #252525; color: #999; font-size: 0.58rem; font-weight: 800; text-transform: uppercase; }
-        .resultado-acciones { display: flex; gap: 7px; margin-top: 12px; }
-        .btn-mini { flex: 1; min-height: 34px; border-radius: 6px; border: 1px solid #333; background: #181818; color: white; cursor: pointer; font-size: 0.61rem; font-weight: 900; text-transform: uppercase; transition: 0.2s; }
-        .btn-mini:hover { border-color: var(--color-oro); color: var(--color-oro); }
-        .btn-mini.btn-anadir { background: var(--color-oro); border-color: var(--color-oro); color: black; }
-        .btn-mini.btn-anadir:hover { background: white; border-color: white; }
-        .btn-mini:disabled { opacity: 0.3; cursor: not-allowed; }
-        .estado-busqueda { color: #666; font-size: 0.76rem; text-align: center; padding: 24px 10px; border: 1px dashed #292929; border-radius: 10px; }
-        .aviso-simulador { display:none; position:fixed; top:92px; left:50%; transform:translateX(-50%); z-index:2200; width:min(92vw,620px); padding:14px 18px; border:1px solid rgba(212,175,55,.55); border-radius:10px; background:rgba(18,28,19,.97); color:#d8f1da; box-shadow:0 12px 35px rgba(0,0,0,.55); text-align:center; font-size:.78rem; font-weight:700; }
-        .aviso-simulador.visible { display:block; }
-        .aviso-simulador.error { background:rgba(45,18,18,.97); color:#ffcaca; border-color:#b84c4c; }
-
-        /* LISTA DE MARCHAS */
-        .itinerario-lista { display: flex; flex-direction: column; gap: 15px; }
-        .item-marcha { background: #141414; border-radius: 10px; padding: 18px; display: flex; justify-content: space-between; gap: 15px; align-items: center; border: 1px solid #1a1a1a; transition: 0.3s; }
-        .item-marcha:hover { border-color: var(--color-oro); background: #1a1a1a; }
-        .item-posicion { width: 34px; height: 34px; display: grid; place-items: center; flex-shrink: 0; border-radius: 50%; background: rgba(212,175,55,0.12); color: var(--color-oro); font-weight: 900; font-size: 0.72rem; }
-        .item-cuerpo { display: flex; align-items: center; gap: 13px; min-width: 0; flex: 1; }
-        .item-info strong { display: block; font-size: 1rem; color: white; margin-bottom: 4px; }
-        .item-info span { font-size: 0.75rem; color: #666; text-transform: uppercase; letter-spacing: 0.5px; }
-        .item-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-        .item-meta small { color: #8a8a8a; font-size: 0.62rem; }
-        .item-acciones { display: grid; grid-template-columns: repeat(2, minmax(55px, 1fr)); gap: 5px; min-width: 120px; }
-        .btn-item { border: 1px solid #333; background: #111; color: #aaa; border-radius: 5px; padding: 7px; font-size: 0.56rem; font-weight: 900; cursor: pointer; }
-        .btn-item:hover { color: var(--color-oro); border-color: var(--color-oro); }
-        .btn-eliminar { background: rgba(231, 76, 60, 0.1); color: #e74c3c; border: 1px solid #e74c3c; padding: 8px 12px; border-radius: 6px; font-weight: 900; cursor: pointer; font-size: 0.6rem; transition: 0.3s; }
-        .btn-eliminar:hover { background: #e74c3c; color: white; }
-
-        /* AUDITORÍA (KPIs) */
-        .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-        .kpi-box { background: #0a0a0a; padding: 20px; border-radius: 10px; border: 1px solid #1a1a1a; text-align: center; }
-        .kpi-box span { display: block; font-size: 0.55rem; color: #555; text-transform: uppercase; margin-bottom: 8px; letter-spacing: 1px; }
-        .kpi-box strong { display: block; font-size: 1.3rem; color: var(--color-oro); font-weight: 900; }
-        .auditoria-avisos { display: none; gap: 8px; flex-wrap: wrap; margin-top: 15px; }
-        .auditoria-avisos.activa { display: flex; }
-        .aviso-auditoria { border: 1px solid rgba(212,175,55,0.25); background: rgba(212,175,55,0.07); color: #bbb; border-radius: 7px; padding: 9px 11px; font-size: 0.67rem; line-height: 1.4; }
-
-        /* REPRODUCTOR */
-        .mini-player-sim { position: fixed; left: 20px; right: 20px; bottom: 18px; z-index: 2500; display: none; align-items: center; gap: 16px; max-width: 900px; margin: auto; padding: 13px 16px; background: rgba(7,7,7,0.97); border: 1px solid rgba(212,175,55,0.5); border-radius: 12px; box-shadow: 0 18px 45px rgba(0,0,0,0.7); backdrop-filter: blur(12px); }
-        .mini-player-sim.activo { display: flex; }
-        .mini-player-datos { min-width: 160px; max-width: 250px; }
-        .mini-player-datos strong, .mini-player-datos span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-        .mini-player-datos strong { color: var(--color-oro); font-size: 0.78rem; }
-        .mini-player-datos span { color: #777; font-size: 0.64rem; margin-top: 4px; }
-        .mini-player-sim audio { flex: 1; min-width: 0; height: 38px; }
-        .mini-player-cerrar { border: 1px solid #444; background: transparent; color: #aaa; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; flex-shrink: 0; }
-
-        /* MODAL DE INVITACIÓN (A juego con Comunidad) */
-        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 3000; display: none; justify-content: center; align-items: center; padding: 20px; backdrop-filter: blur(10px); }
-        .modal-content { background: #121212; border: 1px solid var(--color-oro); border-radius: 16px; padding: 45px; max-width: 450px; text-align: center; box-shadow: 0 25px 50px rgba(0,0,0,0.8); }
-
-        @media (min-width: 1024px) {
-            .global-container { display: grid; grid-template-columns: 450px 1fr; align-items: start; }
-            .panel-derecho { display: flex; flex-direction: column; gap: 30px; }
-            .main-header-pro { padding: 0 50px; height: 100px; }
-        }
-
-        @media (max-width: 700px) {
-            .card-sim { padding: 20px; }
-            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-            .item-marcha { align-items: flex-start; flex-direction: column; }
-            .item-acciones { width: 100%; grid-template-columns: repeat(4, 1fr); }
-            .mini-player-sim { left: 10px; right: 10px; bottom: 10px; flex-wrap: wrap; }
-            .mini-player-datos { max-width: calc(100% - 50px); flex: 1; }
-            .mini-player-sim audio { order: 3; flex-basis: 100%; }
-            .herramientas-proyecto { display: grid; grid-template-columns: 1fr 1fr; }
-            .herramientas-proyecto button { min-height: 46px; }
-            .herramientas-proyecto button.principal { grid-column: 1 / -1; }
-            .borrador-sim { align-items: stretch; flex-direction: column; }
-            .borrador-acciones { display: grid; grid-template-columns: repeat(4,1fr); }
-        }
-    </style>
-<link rel="stylesheet" href="/css/jc-visual.css?v=2">
-</head>
-<body data-jc-surface="public" data-jc-page="simulacion">
-
-    <div id="aviso-simulador" class="aviso-simulador" role="status" aria-live="polite"></div>
+    <div id="aviso-simulador" hidden role="status" aria-live="polite"></div>
 
     <header class="main-header-pro">
         <div class="header-logo-side"><a href="../index.html"><img src="../img/escudo.png" alt="Escudo"></a></div>
@@ -174,123 +44,40 @@
         <div class="header-action-side"><a href="../index.html" class="btn-volver-pro">Inicio</a></div>
     </header>
 
-    <main class="global-container">
-        
-        <div class="panel-izquierdo">
-            <div class="card-sim">
-                <h3>Parámetros</h3>
-                <div class="input-group">
-                    <label>Hermandad / Paso</label>
-                    <input type="text" id="sim-nombre" class="input-sim" placeholder="Ej. El Rocío - Sanlúcar">
-                </div>
-                <div class="input-group">
-                    <label>Horas de Recorrido</label>
-                    <input type="number" id="sim-horas" class="input-sim" value="6" step="0.5">
-                </div>
-                <div class="input-group">
-                    <label>Argumentación Técnica</label>
-                    <textarea id="sim-descripcion" class="input-sim" placeholder="Describe el estilo musical o motivos del diseño..."></textarea>
-                </div>
-                <div class="input-group">
-                    <label>Visibilidad al publicar</label>
-                    <select id="sim-visibilidad" class="input-sim">
-                        <option value="publica">Pública - visible para todo el mundo</option>
-                        <option value="miembros">Solo miembros registrados</option>
-                        <option value="enlace">Privada mediante enlace</option>
-                    </select>
-                    <small id="sim-visibilidad-ayuda" class="visibilidad-ayuda">Aparecerá en la Comunidad y cualquiera podrá verla.</small>
-                </div>
-            </div>
-
-            <div class="card-sim" style="margin-top:30px;">
-                <h3>Explorar y añadir marchas</h3>
-                <div class="input-group">
-                    <label>Buscar por título, autor o dedicatoria</label>
-                    <input type="search" id="sim-buscador-marcha" class="input-sim" placeholder="Ej. Amarguras, Font de Anta...">
-                </div>
-                <div class="input-group">
-                    <label>Ubicación para la próxima marcha</label>
-                    <input type="text" id="sim-calle" class="input-sim" placeholder="Ej. Calle Ancha">
-                </div>
-                <p class="buscador-ayuda">Escucha una obra antes de decidir y añádela directamente a la cruceta.</p>
-                <div id="resultados-marchas" class="resultados-marchas">
-                    <div class="estado-busqueda">Cargando catálogo musical...</div>
-                </div>
-            </div>
-        </div>
-
-        <div class="panel-derecho">
-            
-            <div class="card-sim">
-                <h3>Resumen del repertorio</h3>
-                <div class="kpi-grid">
-                    <div class="kpi-box"><span>Nº Marchas</span><strong id="aud-n">0</strong></div>
-                    <div class="kpi-box"><span>Tiempo Musical</span><strong id="aud-tiempo">0:00</strong></div>
-                    <div class="kpi-box"><span>Densidad (%)</span><strong id="aud-ratio">0%</strong></div>
-                    <div class="kpi-box"><span>Autores</span><strong id="aud-autores">0</strong></div>
-                    <div class="kpi-box"><span>Con cornetas</span><strong id="aud-cornetas">0%</strong></div>
-                    <div class="kpi-box"><span>Duración media</span><strong id="aud-media">0:00</strong></div>
-                </div>
-                <div id="aud-avisos" class="auditoria-avisos"></div>
-            </div>
-
-            <div class="card-sim">
-                <div style="display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; margin-bottom:18px; border-bottom:1px solid #222; padding-bottom:15px;">
-                    <h3 style="margin:0; border:0; padding:0;">Diseño del repertorio</h3>
-                    <button id="btn-publicar-foro" class="btn-accion" style="width:auto; padding:12px 25px; margin:0;" onclick="prepararParaComunidad()">Publicar propuesta</button>
-                </div>
-
-                <div id="resultado-enlace-privado" class="resultado-enlace" role="status" aria-live="polite">
-                    <strong>Propuesta privada publicada</strong>
-                    <span>Solo podrá verla quien reciba este enlace. Guárdalo antes de salir.</span>
-                    <div class="resultado-enlace-linea">
-                        <input id="url-enlace-privado" type="text" readonly aria-label="Enlace privado de la propuesta">
-                        <button type="button" onclick="copiarEnlacePrivado()">Copiar</button>
-                    </div>
-                </div>
-
-                <div class="herramientas-proyecto" aria-label="Herramientas del repertorio">
-                    <button type="button" class="principal" onclick="guardarBorradorSimulacion()">Guardar borrador</button>
-                    <button type="button" class="secundario" onclick="nuevoBorradorSimulacion()">Nuevo</button>
-                    <button type="button" onclick="exportarSimulacionActual('copiar')">Copiar texto</button>
-                    <button type="button" onclick="exportarSimulacionActual('txt')">Descargar TXT</button>
-                    <button type="button" onclick="exportarSimulacionActual('pdf')">Exportar PDF</button>
-                </div>
-                
-                <div id="contenedor-itinerario" class="itinerario-lista">
-                    <p style="color: #444; font-size: 0.9rem; text-align: center; padding: 40px; border: 2px dashed #1a1a1a; border-radius: 12px;">Comienza a añadir marchas para generar la simulación</p>
-                </div>
-            </div>
-
-            <div class="card-sim">
-                <h3>Mis borradores</h3>
-                <p class="buscador-ayuda">Se guardan únicamente en este dispositivo. Puedes abrirlos y exportarlos sin publicarlos.</p>
-                <div id="lista-borradores-simulacion" class="lista-borradores"></div>
-            </div>
-
-        </div>
-
-    </main>
-
-    <div class="modal-overlay" id="modal-auth-invitation" onclick="if(event.target===this) cerrarInvitacion()">
-        <div class="modal-content">
-            <img src="../img/escudo.png" style="height: 80px; margin-bottom:25px;">
-            <h3 style="color:var(--color-oro); margin-bottom:15px;">Acceso Restringido</h3>
-            <p style="font-size:0.9rem; color:#888; line-height:1.6; margin-bottom:30px;">Para publicar tus diseños y participar en el foro de debate, debes formar parte de la familia de <strong>Julián Cerdán</strong>.</p>
-            <a href="login.html" class="btn-accion" style="text-decoration:none; display:block;">Unirme / Iniciar Sesión</a>
-            <button onclick="cerrarInvitacion()" style="background:none; border:none; color:#444; margin-top:20px; cursor:pointer; font-weight:700; text-transform:uppercase; font-size:0.7rem; letter-spacing:1px;">Volver al simulador</button>
-        </div>
-    </div>
-
-    <div id="mini-player-sim" class="mini-player-sim">
-        <div class="mini-player-datos">
-            <strong id="mini-player-titulo">Marcha</strong>
-            <span id="mini-player-autor">Autor</span>
-        </div>
-        <audio id="mini-player-audio" controls preload="none"></audio>
-        <button type="button" class="mini-player-cerrar" onclick="cerrarReproductor()" aria-label="Cerrar reproductor">×</button>
-    </div>
-
+    
+<main id="game">
+<div id="notice" role="status"></div>
+<section style="background:linear-gradient(115deg,#342b20,#181a1f)">
+<b>JULIÁN CERDÁN · SIMULADOR</b>
+<h2>Hoy diriges tú</h2>
+<p>Traza el recorrido y decide qué suena en cada levantá. Tu partida se guarda en este navegador.</p>
+<label>Hermandad o título<input id="title" placeholder="Mi procesión"></label>
+<details id="setup" open><summary>Preparar el recorrido</summary>
+<p>Una línea por chicotá. Repite la calle si hay varias paradas. Al aplicar se mantienen las elecciones por posición.</p>
+<textarea id="route" rows="5" aria-label="Calles en orden" placeholder="Salida&#10;Calle Ancha&#10;Recogida"></textarea>
+<div class="row"><button id="apply" class="gold">Aplicar recorrido</button><button id="demo">Probar con 5 chicotás</button></div>
+<label>Notas para la banda<textarea id="notes" rows="2"></textarea></label>
+</details>
+<div id="stats" aria-live="polite"></div><progress id="bar"></progress>
+<div class="row"><button id="pdf" class="gold">Descargar callejero PDF</button><button id="save">Guardar copia</button><button id="new">Nueva partida</button></div>
+</section>
+<div class="grid">
+<section id="turn">
+<b id="step"></b><h2 id="heading"></h2>
+<label>Calle o referencia<input id="street" placeholder="Indica dónde empieza"></label>
+<div id="choice"></div>
+<div class="row"><button id="drum">A tambor</button><button id="clear">Quitar elección</button><button id="skip">Siguiente →</button></div>
+<label>Buscar en el catálogo<input type="search" id="query" placeholder="Marcha o compositor"></label>
+<div class="row"><button id="random">Barajar 3 marchas</button><button id="all">Ver todas</button></div>
+<audio id="player" controls hidden></audio>
+<div id="results" class="list">Cargando catálogo…</div>
+</section>
+<section><b>CALLEJERO</b><p>Pulsa una chicotá para editarla.</p>
+<div id="stops" class="list"></div>
+<div class="row"><button id="add">+ Chicotá</button><button id="up">Subir</button><button id="down">Bajar</button><button id="remove">Eliminar</button></div>
+</section></div>
+<details><summary>Mis partidas y borradores anteriores</summary><div id="drafts"></div></details>
+</main>
 <script src="../js/vendor/jspdf.umd.min.js?v=4.2.1"></script>
 <script src="../js/vendor/jspdf.plugin.autotable.min.js?v=5.0.8"></script>
 <script src="../js/repertorio-export.js?v=2"></script>
@@ -299,6 +86,170 @@
 <script src="../js/analytics.js"></script>
 <script src="../js/pwa.js?v=4"></script>
 <script src="../js/config.js"></script>
-<script src="../js/simulacion.js?v=4"></script>
-</body>
-</html>
+<script>
+(()=>{
+'use strict'
+const $=id=>document.getElementById(id)
+const key='jc_callejero_v2'
+function read(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
+function write(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{$('notice').textContent='Sin espacio para guardar. Descarga el PDF.';return false}}
+const blank=(calle='')=>({calle})
+function legacy(p){return {title:p.nombre||'',notes:p.descripcion||'',rows:p.marchas.map(m=>({calle:m.calle||'',music:m}))}}
+let game=read(key,null)||legacy({nombre:localStorage.getItem('jc_simulacion_nombre'),descripcion:localStorage.getItem('jc_simulacion_descripcion'),marchas:read('jc_simulacion_borrador',[])})
+let pos=0, catalog=[], copies=read(key+'_copies',[])
+const current=()=>game.rows[pos]
+const persist=()=>write(key,game)
+const normalize=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase()
+const duration=s=>[Math.floor(s/60),String(s%60).padStart(2,'0')].join(':')
+const music=r=>r.drum?'A tambor':r.music?.titulo||'Pendiente'
+const done=r=>r.calle.trim()&&(r.music||r.drum)
+function button(label,fn,cls=''){
+ const el=document.createElement('button')
+ el.textContent=label;el.onclick=fn;el.className=cls;return el
+}
+function start(){
+ delete $('route').dataset.dirty
+ if(!game.rows.length)game.rows.push(blank())
+ pos=0
+ $('title').value=game.title;$('notes').value=game.notes
+ $('setup').open=!game.rows.some(r=>r.calle||r.music||r.drum)
+ render()
+}
+function summary(){
+ const rows=game.rows, tracks=rows.filter(r=>r.music).map(r=>r.music)
+ const n=rows.filter(done).length, total=rows.length
+ const seconds=tracks.reduce((s,m)=>s+Number(m.duracion_seg||0),0)
+ const artists=new Set(tracks.map(m=>normalize(m.autor||'')).filter(Boolean)).size
+ const unique=new Set(tracks.map(m=>normalize(m.titulo))).size===tracks.length
+ $('bar').max=total;$('bar').value=n
+ $('stats').textContent=(n===total?'¡Recorrido completo! · ':'')+n+'/'+total+' chicotás · '+tracks.length+(tracks.length===1?' marcha · ':' marchas · ')+duration(seconds)+' min de música conocida · '+artists+(artists===1?' autor':' autores')
+ const challenge=document.createElement('p')
+ challenge.textContent='Retos opcionales   '+(n===total&&unique&&tracks.length?'★':'☆')+' Sin repetir marcha   '+(artists>=3?'★':'☆')+' Tres autores   '+(n===total?'★':'☆')+' Llegar a la recogida'
+ $('stats').append(challenge)
+}
+function render(){
+ const r=current(),rows=game.rows
+ if(!$('route').dataset.dirty)$('route').value=rows.map(x=>x.calle).join('\n')
+ $('step').textContent='CHICOTÁ '+(pos+1)+' DE '+rows.length
+ $('heading').textContent=r.calle||'¿Dónde levantamos?'
+ if($('street').value!==r.calle)$('street').value=r.calle;$('choice').textContent=music(r)
+ $('up').disabled=!pos;$('down').disabled=pos===rows.length-1
+ $('stops').replaceChildren(...rows.map((x,i)=>button((i+1)+'. '+(x.calle||'Sin calle')+' · '+music(x),()=>{pos=i;render();$('turn').scrollIntoView()},'stop'+(i===pos?' active':''))))
+ const active=$('stops').children[pos]
+ if(active.offsetTop-$('stops').offsetTop<$('stops').scrollTop||active.getBoundingClientRect().bottom>$('stops').getBoundingClientRect().bottom)$('stops').scrollTop=active.offsetTop-$('stops').children[0].offsetTop
+ summary()
+}
+function change(){persist();render()}
+function apply(lines){
+ if(!lines.length){$('notice').textContent='Introduce al menos una calle.';return}
+ if(game.rows.slice(lines.length).some(r=>r.music||r.drum)&&!confirm('Se quitarán las últimas chicotás y sus elecciones. ¿Continuar?'))return
+ delete $('route').dataset.dirty;game.rows=lines.map((calle,i)=>({...game.rows[i],calle}))
+ pos=0;$('notice').textContent='';$('setup').open=false;change()
+}
+$('route').oninput=()=>{$('route').dataset.dirty='1';$('notice').textContent='Pulsa Aplicar recorrido para guardar las calles antes de jugar o exportar.'}
+$('apply').onclick=()=>apply($('route').value.split('\n').map(s=>s.trim()).filter(Boolean))
+$('demo').onclick=()=>apply(['Salida','Calle Ancha','Plaza del Cabildo','Calle Ancha','Recogida'])
+for(const id of ['title','notes'])$(id).oninput=()=>{game[id]=$(id).value;persist()}
+$('street').oninput=()=>{current().calle=$('street').value;change()}
+function choose(m){
+ const r=current()
+ Object.assign(r,{music:m,drum:m===null})
+ if(!r.calle.trim())$('street').focus()
+ else{
+ const next=game.rows.findIndex((x,i)=>i>pos&&!done(x))
+ pos=next>=0?next:Math.max(0,game.rows.findIndex(x=>!done(x)))
+ if(game.rows.every(done))pos=game.rows.indexOf(r)
+ }
+ $('query').value='';change();search();$('turn').scrollIntoView()
+}
+$('drum').onclick=()=>choose(null)
+$('clear').onclick=()=>{game.rows[pos]=blank(current().calle);change()}
+$('skip').onclick=()=>{pos=(pos+1)%game.rows.length;render()}
+$('add').onclick=()=>{pos=game.rows.push(blank())-1;change();$('street').focus()}
+$('remove').onclick=()=>{
+ if(!confirm('¿Eliminar esta chicotá?'))return
+ game.rows.splice(pos,1);if(!game.rows.length)game.rows.push(blank())
+ pos=Math.min(pos,game.rows.length-1);change()
+}
+function move(d){const r=game.rows.splice(pos,1)[0];pos+=d;game.rows.splice(pos,0,r);change()}
+$('up').onclick=()=>move(-1);$('down').onclick=()=>move(1)
+function search(random=false){
+ if(!catalog.length)return
+ const q=normalize($('query').value)
+ const list=catalog.filter(m=>normalize(m.titulo+' '+m.autor).includes(q))
+ const out=$('results');out.replaceChildren();out.scrollTop=0
+ if(random){
+ for(let i=0;i<Math.min(3,list.length);i++){
+ const j=i+Math.floor(Math.random()*(list.length-i));[list[i],list[j]]=[list[j],list[i]]
+ }
+ list.splice(3)
+ }
+ if(!list.length)out.textContent='Sin coincidencias'
+ for(const m of list){
+ const row=document.createElement('div');row.className='row'
+ row.append(button(m.titulo+' · '+(m.autor||'—')+' · '+(m.duracion_seg?duration(m.duracion_seg):'Sin duración'),()=>choose(m),'grow'))
+ if(/^https?:\/\//i.test(m.url_audio))row.append(button('▶ Oír',()=>{const a=$('player');a.hidden=false;a.src=m.url_audio;a.play().catch(()=>$('notice').textContent='Audio no disponible')}))
+ if(/^https?:\/\//i.test(m.url_youtube))row.append(button('YouTube',()=>window.open(m.url_youtube,'_blank','noopener,noreferrer')))
+ out.append(row)
+ }
+}
+$('query').oninput=()=>search()
+$('random').onclick=()=>search(true)
+$('all').onclick=()=>{$('query').value='';search()}
+function drafts(){
+ const out=$('drafts');out.replaceChildren()
+ function entry(p,i){
+ const row=document.createElement('div');row.className='row'
+ row.append(button((p.title||'Sin título')+' · '+p.rows.length+' chicotás',()=>{
+ if(confirm('¿Sustituir la partida actual por esta copia?')){game=structuredClone(p);start();persist();$('game').scrollIntoView()}
+ },'grow'))
+ if(i!==undefined)row.append(button('Borrar',()=>{if(confirm('¿Borrar la copia?')){copies.splice(i,1);write(key+'_copies',copies);drafts()}}))
+ out.append(row)
+ }
+ copies.forEach(entry)
+ for(const p of read('jc_simulacion_borradores_v1',[]))entry(legacy(p))
+ if(!out.children.length)out.textContent='Aún no hay copias.'
+}
+$('save').onclick=()=>{
+ copies.unshift(structuredClone(game))
+ if(write(key+'_copies',copies)){$('notice').textContent='Copia guardada en Mis partidas.';drafts()}else copies.shift()
+}
+$('new').onclick=()=>{if(confirm('¿Empezar de cero? Guarda una copia antes si quieres conservar la partida.')){
+ game={title:'',notes:'',rows:[]};start();persist();$('notice').textContent=''
+}}
+$('pdf').onclick=()=>{
+ if($('route').dataset.dirty){$('setup').open=true;$('route').focus();return}
+ try{
+ const doc=new window.jspdf.jsPDF()
+ const title=game.title.trim()||'Mi procesión'
+ doc.setFontSize(11);doc.setTextColor(130,92,35)
+ doc.text('JULIÁN CERDÁN   /   CALLEJERO   /   SIMULACIÓN',14,17)
+ doc.autoTable({startY:22,theme:'plain',body:[[title],[game.notes||''],[$('stats').firstChild.textContent]],styles:{cellPadding:2},didParseCell:d=>{if(!d.row.index)d.cell.styles.fontSize=17}})
+ doc.autoTable({startY:doc.lastAutoTable.finalY+4,margin:{bottom:18},
+ head:[['Nº','Calle / referencia','Marcha o tambor','Autor','Min:s']],
+ body:game.rows.map((r,i)=>[i+1,r.calle.trim()||'Sin calle',music(r),r.music?.autor||'—',r.music?.duracion_seg?duration(r.music.duracion_seg):'—']),
+ headStyles:{fillColor:[39,39,43]},alternateRowStyles:{fillColor:[248,245,237]},styles:{fontSize:9,cellPadding:3},rowPageBreak:'avoid',columnStyles:{0:{cellWidth:13},1:{cellWidth:48},2:{cellWidth:58},4:{cellWidth:19}}})
+ const count=doc.getNumberOfPages()
+ for(let n=1;n<=count;n++){doc.setPage(n);doc.setFontSize(9);doc.text('Propuesta no oficial    ·    '+n+' / '+count,14,289)}
+ doc.save('Callejero-'+title.replace(/[^a-zA-Z0-9áéíóúñ -]/gi,'').slice(0,70)+'.pdf')
+ }catch(e){console.error(e);$('notice').textContent='Error al crear el PDF. Recarga la página y vuelve a intentarlo.'}
+}
+start();drafts()
+async function load(){
+ try{
+ const {data,error}=await clienteSupabase.from('catalogo_marchas').select('*').order('titulo',{ascending:true})
+ if(error||!data?.length)throw Error()
+ catalog=data;search()
+ const pending=read('jc_marcha_pendiente_simulador',null)
+ if(pending?.titulo||pending?.id_marcha){
+ const m=catalog.find(x=>String(x.id_marcha)===String(pending.id_marcha))||pending
+ if(!m.titulo)return
+ pos=game.rows.findIndex(r=>!r.music&&!r.drum)
+ if(pos<0)pos=game.rows.push(blank())-1
+ current().music=m;render();if(persist())localStorage.removeItem('jc_marcha_pendiente_simulador')
+ }
+ }catch{$('results').replaceChildren(button('Catálogo no disponible · Reintentar',load))}
+}
+load()
+})()
+</script></body></html>
