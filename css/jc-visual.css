@@ -263,3 +263,15 @@ body[data-jc-page="catalogo"] .dato-ficha span {color:var(--jc-muted);text-trans
 body[data-jc-page="catalogo"] :is(.enlace-ficha,.btn-spotify,.btn-youtube,.modal-acciones-marcha button) {text-transform:none;letter-spacing:0;font-weight:650;font-family:inherit;font-size:.83rem;}
 body[data-jc-page="catalogo"] #btn-modal-favorita:not(.activa) {background:transparent;color:var(--jc-text);border-color:#62625a;}
 body[data-jc-page="catalogo"] :is(#btn-modal-simulador,#btn-modal-favorita.activa) {background:var(--jc-gold);color:#191a17;}
+
+/* Damasco de las páginas públicas */
+body[data-jc-surface="public"] {
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3Axlink%3D%22http%3A%2F%2Fwww.w3.org%2F1999%2Fxlink%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22200%22%20height%3D%22240%22%20viewBox%3D%220%200%20200%20240%22%3E%3Cdefs%3E%3Cg%20id%3D%22leaf%22%3E%3Cpath%20d%3D%22M0%2068C-14%2044%2014%2028%200%205C-3%2020-25%2028-14%2046C-40%2019-60%2061-35%2062C-25%2062-27%2049-34%2051C-27%2041-11%2053%200%2068M-4%2082C-16%2060-49%2074-56%2049C-59%2083-26%2071-4%2082M-5%2088C-28%2073-43%2092-64%2070C-56%2095-30%2082-33%2099C-22%2098-22%2087-5%2088M-3%20109C-5%2096-20%2095-25%20109C-16%20105-15%20115-3%20109M-3%2017Q-24%2013-27%2034Q-23%2023-3%2017%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23d7bb84%22%20stroke-width%3D%221.5%22%20d%3D%22M0%20118C-20%20115-55%20104-53%2088C-52%2078-42%2085-48%2088M-4%204C-52%2015-89%2055-68%2080C-55%2094-81%20119-100%20120%22%2F%3E%3C%2Fg%3E%3Cg%20id%3D%22flower%22%3E%3Cuse%20xlink%3Ahref%3D%22%23leaf%22%2F%3E%3Cuse%20xlink%3Ahref%3D%22%23leaf%22%20transform%3D%22scale(-1%201)%22%2F%3E%3Cpath%20d%3D%22M0%2074Q-12%2087%200%20101Q12%2087%200%2074M0%20119Q-22%20141%200%20161Q22%20141%200%20119M0%20170C-11%20147-50%20150-41%20123C-61%20151-19%20151%200%20170C19%20151%2061%20151%2041%20123C50%20150%2011%20147%200%20170M0%20178Q-11%20192%200%20210Q11%20192%200%20178%22%2F%3E%3C%2Fg%3E%3C%2Fdefs%3E%3Cg%20fill%3D%22%23d7bb84%22%20opacity%3D%22.072%22%3E%3Cuse%20xlink%3Ahref%3D%22%23flower%22%20x%3D%22100%22%2F%3E%3Cuse%20xlink%3Ahref%3D%22%23flower%22%20y%3D%22120%22%2F%3E%3Cuse%20xlink%3Ahref%3D%22%23flower%22%20x%3D%22200%22%20y%3D%22120%22%2F%3E%3Cuse%20xlink%3Ahref%3D%22%23flower%22%20y%3D%22-120%22%2F%3E%3Cuse%20xlink%3Ahref%3D%22%23flower%22%20x%3D%22200%22%20y%3D%22-120%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+    background-size: 180px 216px;
+    background-repeat: repeat;
+    background-position: center top;
+    background-attachment: scroll;
+}
+@media (max-width: 720px) {
+    body[data-jc-surface="public"] { background-size: 140px 168px; }
+}
