@@ -14,69 +14,131 @@
     
     <link rel="stylesheet" href="/css/jc-visual.css?v=2">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101114;color:#f6f2e9;font:15px/1.5 Montserrat,sans-serif}
-#game{max-width:1080px;margin:auto;padding:20px 14px 120px;overflow-wrap:anywhere}
-#game section,#game details{background:#1b1d21;border:1px solid #ffffff20;border-radius:18px;padding:18px;margin-bottom:14px;min-width:0}
-#game h2{font:normal clamp(26px,4vw,40px) Georgia;margin:6px 0;color:#fff4db}
-#game small,#game label,#game p{color:#cccbd0;font-size:13px}
-#game b,#game summary{color:#edce8f}#game summary{cursor:pointer;font-weight:bold}
-#game :is(input,textarea,select,button){border:1px solid #ffffff30;background:#101114;color:white;font:inherit;padding:11px;border-radius:10px;max-width:100%;min-width:0}
-#game :is(input,textarea,select){width:100%;margin:5px 0 10px;font-size:16px}
-#game button{cursor:pointer;font-weight:bold;font-size:13px;min-height:44px;background:#30333a}
-#game button:hover,#game .gold{color:#151515;background:#ebcd93}
-#game button:disabled{opacity:.42;cursor:default}
+.main-header-pro {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 80px;
+            background: rgba(10, 10, 10, 0.95);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            z-index: 1000;
+            transition: transform 0.25s ease;
+        }
+
+        .header-logo-side img {
+            height: 50px;
+            width: auto;
+        }
+
+        .header-title-side h2 {
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+            text-align: center;
+            margin: 0;
+            text-transform: uppercase;
+            color: white;
+            font-weight: 900;
+        }
+
+        .header-title-side h2 span {
+            font-size: 0.6rem;
+            letter-spacing: 1px;
+            display: block;
+            color: var(--color-oro);
+            font-weight: 400;
+        }
+
+        .btn-volver-pro {
+            border: 1px solid var(--color-oro);
+            color: var(--color-oro);
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            text-decoration: none;
+        }
+
+        
+*{box-sizing:border-box}body{margin:0;padding:0}
+.main-header-pro{position:static}.header-logo-side img{display:block;max-width:62px;object-fit:contain}
+#game{max-width:1190px;margin:auto;padding:22px 18px 100px;overflow-wrap:anywhere}
+#game [hidden]{display:none!important}
+#game section,#game details{min-width:0;background:var(--jc-panel);border:1px solid var(--jc-edge);border-radius:16px;padding:18px}
+#game h1{font:normal clamp(27px,4vw,36px) var(--jc-serif);margin:6px 0 24px;color:var(--jc-text)}
+#game h2{font:normal 23px var(--jc-serif);margin:0}
+#game :is(small,label,p){color:var(--jc-muted);font-size:14px}
+#game :is(b,summary){color:var(--jc-gold-soft);cursor:pointer}
+#game :is(input,textarea,button){border:1px solid var(--jc-edge);background:var(--jc-bg);color:var(--jc-text);font:inherit;padding:10px 12px;border-radius:9px;min-width:0;max-width:100%}
+#game :is(input,textarea){width:100%;font-size:16px}
+#game button{cursor:pointer;font-size:14px;font-weight:600;min-height:40px;background:var(--jc-panel-2)}
+#game button:hover,#game .gold{color:#191914;background:var(--jc-gold-soft)}
+#game button:disabled{opacity:.45;cursor:default}
 #game .row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0}
-#game .grow{flex:1;min-width:120px;text-align:left}
-#game .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
-#game .active{border-left:4px solid #e4bb70;background:#302a22}
-#game progress{width:100%;accent-color:#e4bb70;height:12px}
-#game .list{max-height:460px;overflow:auto}
-#game .stop{display:block;width:100%;text-align:left;margin:6px 0;white-space:normal}
-#game audio{width:100%}#game #notice{position:sticky;top:6px;background:#48371b;z-index:5;border-radius:10px;padding:0 10px}
-@media(max-width:740px){#game .grid{display:block}#game section{padding:13px}}
-</style></head><body data-jc-surface="public" data-jc-page="simulacion">
-
-    <div id="aviso-simulador" hidden role="status" aria-live="polite"></div>
-
-    <header class="main-header-pro">
-        <div class="header-logo-side"><a href="../index.html"><img src="../img/escudo.png" alt="Escudo"></a></div>
-        <div class="header-title-side"><h1>Simulador de repertorios</h1></div>
-        <div class="header-action-side"><a href="../index.html" class="btn-volver-pro">Inicio</a></div>
-    </header>
-
-    
+#game .grow{flex:1;min-width:110px;text-align:left;white-space:normal}
+#game .grid{display:grid;grid-template-columns:42fr 58fr;gap:16px}
+#game .list{height:clamp(280px,52vh,670px);overflow:auto;scrollbar-color:#786947 transparent;overscroll-behavior:contain}
+#game article{border-bottom:1px solid var(--jc-edge);padding:9px 3px}
+#game article input{padding:7px 10px}
+#game .handle{touch-action:none;cursor:grab;color:var(--jc-gold-soft);padding:10px 6px}
+#game .target{outline:2px solid var(--jc-gold);outline-offset:-2px}
+#game #welcome,#game details{max-width:560px;margin:6vh auto 12px;padding:clamp(18px,4vw,36px)}
+#game details{margin-top:12px;padding:18px}
+#game #stats{font-size:14px;color:var(--jc-gold-soft);margin:12px 0 18px}
+#game #notice:not(:empty){position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#eddbb6;color:#242217;padding:10px 16px;border-radius:12px;z-index:10;pointer-events:none}
+#game audio{width:100%}
+#game #title{font:24px var(--jc-serif)}
+#game #results .row{border-bottom:1px solid var(--jc-edge);padding-bottom:7px}
+#game #results .grow{background:transparent;color:var(--jc-text);border:none;padding:6px}
+#game #results .grow:hover{color:var(--jc-gold-soft)}
+@media(max-width:760px){
+.main-header-pro{height:64px;padding:0 12px}.header-logo-side img{height:42px}
+#game{padding:12px 10px 100px}#game .grid{display:block}#game section{padding:12px;margin-bottom:12px}
+#game #results{height:30dvh}#game .list{height:48dvh}
+#game button{padding:9px}#game #title{font-size:20px}
+}
+</style></head>
+<body data-jc-surface="public" data-jc-page="simulacion">
+<header class="main-header-pro">
+<div class="header-logo-side"><a href="../index.html"><img src="../img/escudo.png" alt="Julián Cerdán"></a></div>
+<div class="header-title-side"><h2>Simulador de repertorios<span>Julián Cerdán</span></h2></div>
+<a class="btn-volver-pro" href="../index.html">Inicio</a>
+</header>
 <main id="game">
 <div id="notice" role="status"></div>
-<section style="background:linear-gradient(115deg,#342b20,#181a1f)">
-<b>JULIÁN CERDÁN · SIMULADOR</b>
-<h2>Hoy diriges tú</h2>
-<p>Traza el recorrido y decide qué suena en cada levantá. Tu partida se guarda en este navegador.</p>
-<label>Hermandad o título<input id="title" placeholder="Mi procesión"></label>
-<details id="setup" open><summary>Preparar el recorrido</summary>
-<p>Una línea por chicotá. Repite la calle si hay varias paradas. Al aplicar se mantienen las elecciones por posición.</p>
-<textarea id="route" rows="5" aria-label="Calles en orden" placeholder="Salida&#10;Calle Ancha&#10;Recogida"></textarea>
-<div class="row"><button id="apply" class="gold">Aplicar recorrido</button><button id="demo">Probar con 5 chicotás</button></div>
-<label>Notas para la banda<textarea id="notes" rows="2"></textarea></label>
-</details>
-<div id="stats" aria-live="polite"></div><progress id="bar"></progress>
-<div class="row"><button id="pdf" class="gold">Descargar callejero PDF</button><button id="save">Guardar copia</button><button id="new">Nueva partida</button></div>
+<section id="welcome">
+<h1>Crear repertorio</h1>
+<form id="create"><label>Nombre del repertorio<input style="margin:8px 0 14px" id="name" required maxlength="140" placeholder="Ej. Domingo de Ramos 2027"></label>
+<button class="gold">Comenzar</button></form>
+<div id="resume" class="row"></div>
 </section>
+<div id="editor" hidden>
+<div class="row"><input class="grow" id="title" maxlength="140" aria-label="Nombre del repertorio">
+<button id="save">Guardar copia</button><button id="back">Mis repertorios</button></div>
+<div id="stats"></div>
 <div class="grid">
-<section id="turn">
-<b id="step"></b><h2 id="heading"></h2>
-<label>Calle o referencia<input id="street" placeholder="Indica dónde empieza"></label>
-<div id="choice"></div>
-<div class="row"><button id="drum">A tambor</button><button id="clear">Quitar elección</button><button id="skip">Siguiente →</button></div>
-<label>Buscar en el catálogo<input type="search" id="query" placeholder="Marcha o compositor"></label>
-<div class="row"><button id="random">Barajar 3 marchas</button><button id="all">Ver todas</button></div>
+<section id="pick">
+<div class="row"><h2 class="grow">Catálogo</h2><button id="drum" class="gold">+ A tambor</button></div>
+<input type="search" id="query" placeholder="Buscar marcha o compositor" aria-label="Buscar marcha o compositor">
+<div class="row" id="mode"></div>
 <audio id="player" controls hidden></audio>
 <div id="results" class="list">Cargando catálogo…</div>
 </section>
-<section><b>CALLEJERO</b><p>Pulsa una chicotá para editarla.</p>
+<section>
+<div class="row"><h2 class="grow">Mi repertorio</h2><button id="copy">Copiar</button><button class="gold" id="pdf">Callejero PDF</button></div>
+<p>Arrastra el número para cambiar el orden. La calle es opcional.</p>
 <div id="stops" class="list"></div>
-<div class="row"><button id="add">+ Chicotá</button><button id="up">Subir</button><button id="down">Bajar</button><button id="remove">Eliminar</button></div>
 </section></div>
-<details><summary>Mis partidas y borradores anteriores</summary><div id="drafts"></div></details>
+<p>Guardado automático en este navegador</p>
+<textarea id="notes" placeholder="Notas para la banda" aria-label="Notas para la banda"></textarea>
+</div>
+<details id="library"><summary>Mis repertorios</summary><div id="drafts"></div></details>
 </main>
 <script src="../js/vendor/jspdf.umd.min.js?v=4.2.1"></script>
 <script src="../js/vendor/jspdf.plugin.autotable.min.js?v=5.0.8"></script>
@@ -93,148 +155,182 @@ const $=id=>document.getElementById(id)
 const key='jc_callejero_v2'
 function read(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
 function write(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{$('notice').textContent='Sin espacio para guardar. Descarga el PDF.';return false}}
-const blank=(calle='')=>({calle})
+
 function legacy(p){return {title:p.nombre||'',notes:p.descripcion||'',rows:p.marchas.map(m=>({calle:m.calle||'',music:m}))}}
 let game=read(key,null)||legacy({nombre:localStorage.getItem('jc_simulacion_nombre'),descripcion:localStorage.getItem('jc_simulacion_descripcion'),marchas:read('jc_simulacion_borrador',[])})
-let pos=0, catalog=[], copies=read(key+'_copies',[])
-const current=()=>game.rows[pos]
+let catalog=[], copies=read(key+'_copies',[])
+
 const persist=()=>write(key,game)
 const normalize=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase()
 const duration=s=>[Math.floor(s/60),String(s%60).padStart(2,'0')].join(':')
 const music=r=>r.drum?'A tambor':r.music?.titulo||'Pendiente'
-const done=r=>r.calle.trim()&&(r.music||r.drum)
 function button(label,fn,cls=''){
  const el=document.createElement('button')
  el.textContent=label;el.onclick=fn;el.className=cls;return el
 }
-function start(){
- delete $('route').dataset.dirty
- if(!game.rows.length)game.rows.push(blank())
- pos=0
- $('title').value=game.title;$('notes').value=game.notes
- $('setup').open=!game.rows.some(r=>r.calle||r.music||r.drum)
- render()
-}
+let target=null,timer
+function toast(s){clearTimeout(timer);$('notice').textContent=s;timer=setTimeout(()=>$('notice').textContent='',2400)}
 function summary(){
- const rows=game.rows, tracks=rows.filter(r=>r.music).map(r=>r.music)
- const n=rows.filter(done).length, total=rows.length
- const seconds=tracks.reduce((s,m)=>s+Number(m.duracion_seg||0),0)
+ const tracks=game.rows.filter(r=>r.music).map(r=>r.music)
+ const seconds=tracks.reduce((s,m)=>s+(Number(m.duracion_seg)||0),0)
  const artists=new Set(tracks.map(m=>normalize(m.autor||'')).filter(Boolean)).size
- const unique=new Set(tracks.map(m=>normalize(m.titulo))).size===tracks.length
- $('bar').max=total;$('bar').value=n
- $('stats').textContent=(n===total?'¡Recorrido completo! · ':'')+n+'/'+total+' chicotás · '+tracks.length+(tracks.length===1?' marcha · ':' marchas · ')+duration(seconds)+' min de música conocida · '+artists+(artists===1?' autor':' autores')
- const challenge=document.createElement('p')
- challenge.textContent='Retos opcionales   '+(n===total&&unique&&tracks.length?'★':'☆')+' Sin repetir marcha   '+(artists>=3?'★':'☆')+' Tres autores   '+(n===total?'★':'☆')+' Llegar a la recogida'
- $('stats').append(challenge)
+ const pct=tracks.length?Math.round(100*tracks.filter(m=>m.cornetas===true||Number(m.cornetas)===1).length/tracks.length):0
+ $('stats').textContent='Marchas '+tracks.length+' · Música '+duration(seconds)+' min'+(tracks.some(m=>!Number(m.duracion_seg))?' (parcial)':'')+' · Autores '+artists+' · A tambor '+game.rows.filter(r=>r.drum).length+' · Con cornetas '+pct+'%'
+ $('pdf').disabled=$('copy').disabled=!game.rows.length
 }
-function render(){
- const r=current(),rows=game.rows
- if(!$('route').dataset.dirty)$('route').value=rows.map(x=>x.calle).join('\n')
- $('step').textContent='CHICOTÁ '+(pos+1)+' DE '+rows.length
- $('heading').textContent=r.calle||'¿Dónde levantamos?'
- if($('street').value!==r.calle)$('street').value=r.calle;$('choice').textContent=music(r)
- $('up').disabled=!pos;$('down').disabled=pos===rows.length-1
- $('stops').replaceChildren(...rows.map((x,i)=>button((i+1)+'. '+(x.calle||'Sin calle')+' · '+music(x),()=>{pos=i;render();$('turn').scrollIntoView()},'stop'+(i===pos?' active':''))))
- const active=$('stops').children[pos]
- if(active.offsetTop-$('stops').offsetTop<$('stops').scrollTop||active.getBoundingClientRect().bottom>$('stops').getBoundingClientRect().bottom)$('stops').scrollTop=active.offsetTop-$('stops').children[0].offsetTop
+function mode(t){
+ target=t
+ $('mode').replaceChildren()
+ if(t){
+ $('mode').append((t.replace?'Sustituir nº ':'Insertar en nº ')+(t.index+1),button('Cancelar',()=>mode(null)))
+ $('pick').scrollIntoView({block:'nearest'})
+ $('query').focus()
+ }
+}
+function choose(m){
+ const i=target?.index??game.rows.length
+ const r={calle:target?.replace?game.rows[i].calle:'',music:m,drum:!m}
+ game.rows.splice(i,target?.replace?1:0,r)
+ mode(null);change(i)
+ if($('query').value){$('query').value='';search()}
+ toast((i+1)+' · '+music(r))
+}
+function move(i,j){
+ if(i===j||j<0||j>=game.rows.length)return
+ game.rows.splice(j,0,game.rows.splice(i,1)[0]);change(j)
+}
+function drag(handle,i){
+ handle.onpointerdown=e=>{
+ if(e.button!==0)return
+ handle.setPointerCapture(e.pointerId)
+ let dest=i,mark
+ handle.onpointermove=v=>{
+ const box=$('stops'),rect=box.getBoundingClientRect()
+ if(v.clientY<rect.top+30)box.scrollTop-=14
+ if(v.clientY>rect.bottom-30)box.scrollTop+=14
+ const el=document.elementFromPoint(v.clientX,v.clientY)?.closest('article')
+ if(!el)return
+ mark?.classList.remove('target');mark=el;dest=Number(el.dataset.index);el.classList.add('target')
+ }
+ handle.onpointerup=()=>{mark?.classList.remove('target');move(i,dest)}
+ handle.onpointercancel=()=>mark?.classList.remove('target')
+ }
+}
+function render(focus){
+ const box=$('stops')
+ const nodes=game.rows.map((r,i)=>{
+ const el=document.createElement('article');el.dataset.index=i
+ const row=document.createElement('div');row.className='row'
+ const handle=document.createElement('strong');handle.className='handle';handle.textContent='⠿ '+String(i+1).padStart(2,'0');drag(handle,i)
+ const name=document.createElement('div');name.className='grow';name.textContent=music(r)
+ const sub=document.createElement('small');sub.style.display='block';sub.textContent=[r.music?.autor,r.music?.duracion_seg?duration(r.music.duracion_seg):''].filter(Boolean).join(' · ')
+ name.append(sub)
+ const actions=document.createElement('div');actions.className='row';actions.hidden=true
+ const more=button('•••',()=>{actions.hidden=!actions.hidden;more.setAttribute('aria-expanded',String(!actions.hidden))})
+ more.setAttribute('aria-label','Opciones de la fila '+(i+1))
+ row.append(handle,name,more)
+ const input=document.createElement('input');input.placeholder='Calle o referencia';input.value=r.calle
+ input.setAttribute('aria-label','Calle de la fila '+(i+1))
+ input.oninput=()=>{r.calle=input.value;persist()}
+ actions.append(button('↑ Subir',()=>move(i,i-1)),button('↓ Bajar',()=>move(i,i+1)),
+ button('Sustituir',()=>mode({index:i,replace:true})),button('+ Insertar después',()=>mode({index:i+1})),
+ button('Duplicar',()=>{game.rows.splice(i+1,0,structuredClone(r));change(i+1)}),
+ button('Eliminar',()=>{game.rows.splice(i,1);change()}))
+ el.append(row,input,actions);return el
+ })
+ box.replaceChildren(...nodes)
+ if(!nodes.length)box.textContent='Pulsa + en el catálogo o añade un tramo a tambor.'
+ if(nodes[focus]){
+ const el=nodes[focus],rect=el.getBoundingClientRect(),area=box.getBoundingClientRect()
+ if(rect.bottom>area.bottom)box.scrollTop+=rect.bottom-area.bottom
+ else if(rect.top<area.top)box.scrollTop+=rect.top-area.top
+ }
  summary()
 }
-function change(){persist();render()}
-function apply(lines){
- if(!lines.length){$('notice').textContent='Introduce al menos una calle.';return}
- if(game.rows.slice(lines.length).some(r=>r.music||r.drum)&&!confirm('Se quitarán las últimas chicotás y sus elecciones. ¿Continuar?'))return
- delete $('route').dataset.dirty;game.rows=lines.map((calle,i)=>({...game.rows[i],calle}))
- pos=0;$('notice').textContent='';$('setup').open=false;change()
+function change(i){mode(null);render(i);persist()}
+function start(){
+ $('welcome').hidden=$('library').hidden=true;$('editor').hidden=false
+ $('title').value=game.title;$('notes').value=game.notes||''
+ $('query').value='';search();mode(null);render()
 }
-$('route').oninput=()=>{$('route').dataset.dirty='1';$('notice').textContent='Pulsa Aplicar recorrido para guardar las calles antes de jugar o exportar.'}
-$('apply').onclick=()=>apply($('route').value.split('\n').map(s=>s.trim()).filter(Boolean))
-$('demo').onclick=()=>apply(['Salida','Calle Ancha','Plaza del Cabildo','Calle Ancha','Recogida'])
+function home(){
+ $('player').pause();$('player').hidden=true
+ $('welcome').hidden=$('library').hidden=false;$('editor').hidden=true
+ $('resume').replaceChildren()
+ if(game.title||game.rows.length)$('resume').append(button('Continuar · '+(game.title||'Sin título'),start))
+ drafts()
+}
+function save(){
+ copies.unshift(structuredClone(game))
+ if(!write(key+'_copies',copies)){copies.shift();return false}
+ drafts();return true
+}
+function archive(){
+ return !game.rows.length||copies.some(p=>JSON.stringify(p)===JSON.stringify(game))||save()
+}
+$('create').onsubmit=e=>{
+ e.preventDefault()
+ const title=$('name').value.trim()
+ if(!title)return
+ if(!game.title&&game.rows.length){game.title=title;$('name').value='';start();persist();return}
+ if(!archive())return
+ game={title,notes:'',rows:[]};$('name').value='';start();persist()
+}
+$('save').onclick=()=>{if(save())toast('Copia guardada en Mis repertorios')}
+$('back').onclick=home
 for(const id of ['title','notes'])$(id).oninput=()=>{game[id]=$(id).value;persist()}
-$('street').oninput=()=>{current().calle=$('street').value;change()}
-function choose(m){
- const r=current()
- Object.assign(r,{music:m,drum:m===null})
- if(!r.calle.trim())$('street').focus()
- else{
- const next=game.rows.findIndex((x,i)=>i>pos&&!done(x))
- pos=next>=0?next:Math.max(0,game.rows.findIndex(x=>!done(x)))
- if(game.rows.every(done))pos=game.rows.indexOf(r)
- }
- $('query').value='';change();search();$('turn').scrollIntoView()
-}
 $('drum').onclick=()=>choose(null)
-$('clear').onclick=()=>{game.rows[pos]=blank(current().calle);change()}
-$('skip').onclick=()=>{pos=(pos+1)%game.rows.length;render()}
-$('add').onclick=()=>{pos=game.rows.push(blank())-1;change();$('street').focus()}
-$('remove').onclick=()=>{
- if(!confirm('¿Eliminar esta chicotá?'))return
- game.rows.splice(pos,1);if(!game.rows.length)game.rows.push(blank())
- pos=Math.min(pos,game.rows.length-1);change()
+$('query').oninput=()=>search()
+$('copy').onclick=async()=>{
+ const text=[game.title,...game.rows.map((r,i)=>(i+1)+'. '+(r.calle.trim()?r.calle.trim()+' — ':'')+music(r)),game.notes].join('\n').trim()
+ try{await navigator.clipboard.writeText(text);toast('Repertorio copiado')}catch{prompt('Copia el repertorio',text)}
 }
-function move(d){const r=game.rows.splice(pos,1)[0];pos+=d;game.rows.splice(pos,0,r);change()}
-$('up').onclick=()=>move(-1);$('down').onclick=()=>move(1)
-function search(random=false){
+function search(){
  if(!catalog.length)return
  const q=normalize($('query').value)
  const list=catalog.filter(m=>normalize(m.titulo+' '+m.autor).includes(q))
  const out=$('results');out.replaceChildren();out.scrollTop=0
- if(random){
- for(let i=0;i<Math.min(3,list.length);i++){
- const j=i+Math.floor(Math.random()*(list.length-i));[list[i],list[j]]=[list[j],list[i]]
- }
- list.splice(3)
- }
  if(!list.length)out.textContent='Sin coincidencias'
  for(const m of list){
  const row=document.createElement('div');row.className='row'
- row.append(button(m.titulo+' · '+(m.autor||'—')+' · '+(m.duracion_seg?duration(m.duracion_seg):'Sin duración'),()=>choose(m),'grow'))
+ row.append(button('+  '+m.titulo+' · '+(m.autor||'—')+' · '+(m.duracion_seg?duration(m.duracion_seg):'Sin duración'),()=>choose(m),'grow'))
  if(/^https?:\/\//i.test(m.url_audio))row.append(button('▶ Oír',()=>{const a=$('player');a.hidden=false;a.src=m.url_audio;a.play().catch(()=>$('notice').textContent='Audio no disponible')}))
  if(/^https?:\/\//i.test(m.url_youtube))row.append(button('YouTube',()=>window.open(m.url_youtube,'_blank','noopener,noreferrer')))
  out.append(row)
  }
 }
-$('query').oninput=()=>search()
-$('random').onclick=()=>search(true)
-$('all').onclick=()=>{$('query').value='';search()}
 function drafts(){
  const out=$('drafts');out.replaceChildren()
  function entry(p,i){
  const row=document.createElement('div');row.className='row'
- row.append(button((p.title||'Sin título')+' · '+p.rows.length+' chicotás',()=>{
- if(confirm('¿Sustituir la partida actual por esta copia?')){game=structuredClone(p);start();persist();$('game').scrollIntoView()}
+ row.append(button((p.title||'Sin título')+' · '+p.rows.length+' tramos',()=>{
+ if(archive()){game=structuredClone(p);start();persist();$('game').scrollIntoView()}
  },'grow'))
  if(i!==undefined)row.append(button('Borrar',()=>{if(confirm('¿Borrar la copia?')){copies.splice(i,1);write(key+'_copies',copies);drafts()}}))
  out.append(row)
  }
  copies.forEach(entry)
  for(const p of read('jc_simulacion_borradores_v1',[]))entry(legacy(p))
- if(!out.children.length)out.textContent='Aún no hay copias.'
+ if(!out.children.length)out.textContent='Aún no hay repertorios guardados.'
 }
-$('save').onclick=()=>{
- copies.unshift(structuredClone(game))
- if(write(key+'_copies',copies)){$('notice').textContent='Copia guardada en Mis partidas.';drafts()}else copies.shift()
-}
-$('new').onclick=()=>{if(confirm('¿Empezar de cero? Guarda una copia antes si quieres conservar la partida.')){
- game={title:'',notes:'',rows:[]};start();persist();$('notice').textContent=''
-}}
 $('pdf').onclick=()=>{
- if($('route').dataset.dirty){$('setup').open=true;$('route').focus();return}
+
  try{
  const doc=new window.jspdf.jsPDF()
  const title=game.title.trim()||'Mi procesión'
  doc.setFontSize(11);doc.setTextColor(130,92,35)
  doc.text('JULIÁN CERDÁN   /   CALLEJERO   /   SIMULACIÓN',14,17)
- doc.autoTable({startY:22,theme:'plain',body:[[title],[game.notes||''],[$('stats').firstChild.textContent]],styles:{cellPadding:2},didParseCell:d=>{if(!d.row.index)d.cell.styles.fontSize=17}})
+ doc.autoTable({startY:22,theme:'plain',body:[[title],[game.notes||''],[$('stats').textContent]],styles:{cellPadding:2},didParseCell:d=>{if(!d.row.index)d.cell.styles.fontSize=17}})
  doc.autoTable({startY:doc.lastAutoTable.finalY+4,margin:{bottom:18},
  head:[['Nº','Calle / referencia','Marcha o tambor','Autor','Min:s']],
- body:game.rows.map((r,i)=>[i+1,r.calle.trim()||'Sin calle',music(r),r.music?.autor||'—',r.music?.duracion_seg?duration(r.music.duracion_seg):'—']),
+ body:game.rows.map((r,i)=>[i+1,r.calle.trim()||'—',music(r),r.music?.autor||'—',r.music?.duracion_seg?duration(r.music.duracion_seg):'—']),
  headStyles:{fillColor:[39,39,43]},alternateRowStyles:{fillColor:[248,245,237]},styles:{fontSize:9,cellPadding:3},rowPageBreak:'avoid',columnStyles:{0:{cellWidth:13},1:{cellWidth:48},2:{cellWidth:58},4:{cellWidth:19}}})
  const count=doc.getNumberOfPages()
  for(let n=1;n<=count;n++){doc.setPage(n);doc.setFontSize(9);doc.text('Propuesta no oficial    ·    '+n+' / '+count,14,289)}
  doc.save('Callejero-'+title.replace(/[^a-zA-Z0-9áéíóúñ -]/gi,'').slice(0,70)+'.pdf')
  }catch(e){console.error(e);$('notice').textContent='Error al crear el PDF. Recarga la página y vuelve a intentarlo.'}
 }
-start();drafts()
+home()
 async function load(){
  try{
  const {data,error}=await clienteSupabase.from('catalogo_marchas').select('*').order('titulo',{ascending:true})
@@ -244,9 +340,7 @@ async function load(){
  if(pending?.titulo||pending?.id_marcha){
  const m=catalog.find(x=>String(x.id_marcha)===String(pending.id_marcha))||pending
  if(!m.titulo)return
- pos=game.rows.findIndex(r=>!r.music&&!r.drum)
- if(pos<0)pos=game.rows.push(blank())-1
- current().music=m;render();if(persist())localStorage.removeItem('jc_marcha_pendiente_simulador')
+ game.rows.push({calle:'',music:m});if(game.title)start();else home();if(persist())localStorage.removeItem('jc_marcha_pendiente_simulador')
  }
  }catch{$('results').replaceChildren(button('Catálogo no disponible · Reintentar',load))}
 }
